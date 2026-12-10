@@ -1,8 +1,8 @@
 {
-  "name": "labslot",
+  "name": "loadbearing",
   "version": "1.0.0",
   "private": true,
-  "description": "Shared lab equipment booking built with the MERN stack",
+  "description": "Track the assumptions your technical decisions rest on",
   "scripts": {
     "install:all": "npm install && npm install --prefix server && npm install --prefix client",
     "dev": "concurrently -k -n api,web -c blue,green \"npm run dev --prefix server\" \"npm run dev --prefix client\"",

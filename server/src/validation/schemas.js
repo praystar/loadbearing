@@ -1,8 +1,9 @@
 import { z } from 'zod';
-import { CLOSE_HOUR, MAX_HOURS_PER_BOOKING, OPEN_HOUR } from '../config/bookingRules.js';
-import { CATEGORIES, EQUIPMENT_STATUSES } from '../models/Equipment.js';
+import { CONFIDENCE_LEVELS } from '../models/Assumption.js';
+import { DECISION_STATUSES } from '../models/Decision.js';
+import { today } from '../utils/dates.js';
 
-const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid id');
+const objectId = z.string('Invalid id').regex(/^[a-f\d]{24}$/i, 'Invalid id');
 const date = z.iso.date('Use a real date in YYYY-MM-DD format');
 const text = (label, max) =>
   z
@@ -10,47 +11,59 @@ const text = (label, max) =>
     .trim()
     .min(1, `${label} is required`)
     .max(max, `${label} must be ${max} characters or fewer`);
+const idList = z
+  .array(objectId)
+  .max(50, 'Choose 50 or fewer')
+  .default([])
+  .transform((ids) => [...new Set(ids.map((id) => id.toLowerCase()))]);
+const search = z.string().trim().max(100).optional();
 
 export const idParams = z.object({ id: objectId });
 
-export const equipmentBody = z.object({
-  name: text('Name', 80),
-  category: z.enum(CATEGORIES, 'Choose a valid category'),
-  location: text('Location', 80),
-  description: z.string().trim().max(500, 'Description must be 500 characters or fewer').default(''),
-  status: z.enum(EQUIPMENT_STATUSES, 'Choose a valid status').default('available'),
+// Status is left out on purpose: it only changes through a check, which records why.
+export const assumptionBody = z.object({
+  statement: text('Statement', 200),
+  owner: text('Owner', 60),
+  confidence: z.enum(CONFIDENCE_LEVELS, 'Choose low, medium or high'),
+  signpost: text('Warning sign', 300),
+  reviewBy: date,
 });
 
-export const equipmentQuery = z.object({
-  search: z.string().trim().max(80).optional(),
-  category: z.enum(CATEGORIES).optional(),
-  status: z.enum(EQUIPMENT_STATUSES).optional(),
+export const assumptionQuery = z.object({
+  search,
+  state: z.enum(['holding', 'overdue', 'broken']).optional(),
 });
 
-export const availabilityQuery = z.object({ date });
+const checkFields = { note: text('Note', 500), by: text('Your name', 60) };
 
-export const bookingBody = z
+export const checkBody = z.discriminatedUnion(
+  'result',
+  [
+    z.object({ result: z.literal('broke'), ...checkFields }),
+    z.object({
+      result: z.literal('held'),
+      ...checkFields,
+      reviewBy: date.refine((value) => value >= today(), 'The next review cannot be in the past'),
+    }),
+  ],
+  'Choose whether it held or broke',
+);
+
+export const decisionBody = z
   .object({
-    equipment: objectId,
-    date,
-    startHour: z.number('Choose a start time').int().min(OPEN_HOUR).max(CLOSE_HOUR - 1),
-    endHour: z.number('Choose an end time').int().min(OPEN_HOUR + 1).max(CLOSE_HOUR),
-    bookedBy: text('Your name', 60),
-    purpose: text('Purpose', 200),
+    title: text('Title', 120),
+    choice: text('Reason', 1000),
+    owner: text('Owner', 60),
+    assumptions: idList,
+    dependsOn: idList,
+    status: z.enum(DECISION_STATUSES, 'Choose a valid status').default('active'),
   })
-  .refine((booking) => booking.endHour > booking.startHour, {
-    path: ['endHour'],
-    message: 'End time must be after start time',
-  })
-  .refine((booking) => booking.endHour - booking.startHour <= MAX_HOURS_PER_BOOKING, {
-    path: ['endHour'],
-    message: `Bookings can be at most ${MAX_HOURS_PER_BOOKING} hours`,
+  .refine(({ assumptions, dependsOn }) => assumptions.length + dependsOn.length > 0, {
+    path: ['assumptions'],
+    message: 'Choose at least one assumption or earlier decision',
   });
 
-export const bookingQuery = z.object({
-  equipment: objectId.optional(),
-  date: date.optional(),
-  status: z.enum(['active', 'cancelled']).optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(10),
+export const decisionQuery = z.object({
+  search,
+  health: z.enum(['sound', 'unverified', 'at-risk']).optional(),
 });

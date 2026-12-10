@@ -7,6 +7,6 @@ try {
 
 export const env = {
   port: Number(process.env.PORT) || 5000,
-  mongoUri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/labslot',
-  labTimezone: process.env.LAB_TIMEZONE || 'Asia/Kolkata',
+  mongoUri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/loadbearing',
+  timezone: process.env.APP_TIMEZONE || 'Asia/Kolkata',
 };
