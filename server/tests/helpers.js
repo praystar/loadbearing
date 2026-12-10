@@ -9,10 +9,13 @@ import { addDays, today } from '../src/utils/dates.js';
 export const api = request(createApp());
 export const daysFromToday = (days) => addDays(today(), days);
 
-/** Each test file gets its own database, because node --test runs files in parallel. */
+/**
+ * Each test file gets its own database, because node --test runs files in parallel.
+ * The process id keeps two test runs at the same time apart.
+ */
 export async function openTestDatabase(name) {
   const base = process.env.MONGO_TEST_URI || 'mongodb://127.0.0.1:27017';
-  await connectDatabase(`${base}/loadbearing_test_${name}`);
+  await connectDatabase(`${base}/loadbearing_test_${name}_${process.pid}`);
 }
 
 export async function closeTestDatabase() {
