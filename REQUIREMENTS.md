@@ -1,64 +1,61 @@
-# LabSlot: requirements checklist
+# Loadbearing: requirements checklist
 
 Tracks every requirement in the Frigga Cloud Software Developer Intern task.
 A box is ticked only once the item has been done **and** checked.
 
-## Problem and scope
+## How each grading area is covered
 
-Shared lab equipment is often booked over chat or on paper, so two people turn up
-for the same machine. LabSlot shows each item's free hours and makes
-double-booking impossible at the database level.
+| Area | Weight | Where to look |
+|---|---|---|
+| Technical skills and implementation | 25% | Section 1 |
+| Code quality and maintainability | 20% | Section 2 |
+| Problem-solving abilities | 15% | Section 3 and [the research brief](docs/RESEARCH.md) |
+| AI tool usage | 15% | Section 4 |
+| Application functionality and testing | 10% | Section 5 |
+| GitHub repository and documentation | 10% | Section 6 |
+| Independent understanding | 5% | Section 7 |
 
-**Workflows**
+## 1. Technical skills and implementation (25%)
 
-1. Add, edit, search, filter and retire equipment.
-2. Open an item, pick a date, see free and taken hours, and book.
-3. Review bookings, filter them and cancel one, which frees its hours.
-4. See today's load and the most-used equipment on a dashboard.
-
-**Booking rules**
-
-| Rule | Value |
-|---|---|
-| Opening hours | 08:00 to 20:00, in one-hour slots |
-| Longest booking | 4 hours |
-| How far ahead | 30 days |
-| Not allowed | Past hours, equipment in maintenance, retired equipment |
-
-## 1. Application development
-
-- [ ] Practical problem identified
-- [ ] Core features and workflows defined
 - [ ] React frontend
 - [ ] Node.js and Express API
 - [ ] MongoDB storage
-- [ ] Validation and error handling
-- [ ] Functional and easy to use
+- [ ] API and database integration
+- [ ] Validation on the client and the server
 
-## 2. Code quality
+## 2. Code quality and maintainability (20%)
 
-- [ ] Structured, maintainable architecture
-- [ ] Clean code with consistent conventions
-- [ ] API handling and database integration
+- [ ] Clear layers: routes, controllers, services, models, pure domain rules
+- [ ] Consistent names and error format
 - [ ] Common errors handled
 
-## 3. Testing and debugging
+## 3. Problem-solving (15%)
 
-- [ ] Major workflows tested
-- [ ] Bugs found and fixed
-- [ ] API responses and database operations validated
+- [x] Practical problem identified and researched
+- [x] Core features and workflows defined (below)
+- [ ] Broken assumptions followed through chains of decisions
+- [ ] Dependency loops rejected
 - [ ] Known limitations documented
 
-## 4. Code0 (must be done by the author, inside VS Code)
+## 4. AI tool usage (15%)
 
-- [ ] A supported agent CLI installed and signed in
-- [ ] Code0 installed and signed in, repository indexed
-- [ ] 3 to 5 real activities completed and logged in `docs/CODE0_LOG.md`
+Code0 has to be used inside VS Code. Nothing is logged unless it happened.
+
+- [x] Code0 installed
+- [ ] Code0 signed in, with a supported agent selected
+- [ ] 3 to 5 real activities logged in `docs/CODE0_LOG.md`
 - [ ] Each entry says how it helped, what was verified and the outcome
 
-## 5. GitHub and README
+## 5. Functionality and testing (10%)
 
-- [ ] Public GitHub repository
+- [ ] Major workflows tested
+- [ ] API responses and database operations validated
+- [ ] Bugs found and fixed
+- [ ] Easy to use, with loading, empty and error states
+
+## 6. GitHub and documentation (10%)
+
+- [x] Public GitHub repository
 - [ ] Project name and description
 - [ ] Features and functionality
 - [ ] Technologies used
@@ -69,9 +66,21 @@ double-booking impossible at the database level.
 - [ ] AI development experience (how Code0 was used)
 - [ ] 3 to 5 specific Code0 tasks
 
-## 6. Submission
+## 7. Independent understanding (5%)
+
+- [ ] Architecture notes explain why, not only what
+- [ ] Author has read the code and can explain every part
+
+## 8. Submission
 
 - [ ] Fresh clone installs, tests and runs
-- [ ] Author can explain every component (see `docs/ARCHITECTURE.md`)
 - [ ] Submission address confirmed with Frigga Cloud
 - [ ] Repository link sent within 72 hours of the email
+
+## Workflows
+
+1. Record an assumption: the statement, owner, confidence, signpost and review date.
+2. Record a decision, with the assumptions and earlier decisions it rests on.
+3. Check an assumption: it held, or it broke, with a note saying why.
+4. When one breaks, see every decision at risk and the path to each.
+5. Use the overview to find broken, overdue and most load-bearing assumptions.
