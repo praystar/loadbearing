@@ -67,4 +67,10 @@ describe('error responses', () => {
     assert.equal(response.status, 400);
     assert.equal(response.body.error.message, 'Request body is not valid JSON');
   });
+
+  it('returns 413 for a request body over the limit', async () => {
+    const response = await api.post('/api/decisions').send({ title: 'x'.repeat(21 * 1024) });
+    assert.equal(response.status, 413);
+    assert.equal(response.body.error.code, 'TOO_LARGE');
+  });
 });

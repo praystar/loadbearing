@@ -119,6 +119,20 @@ describe('decisionHealth', () => {
     assert.equal(decisionHealth(decisions, assumptions, today).get('b'), 'at-risk');
   });
 
+  it('passes risk and overdue state through multiple dependent decisions', () => {
+    const decisions = [
+      decision('a', { assumptions: ['broken'] }),
+      decision('b', { dependsOn: ['a'] }),
+      decision('c', { dependsOn: ['b'] }),
+      decision('d', { assumptions: ['late'] }),
+      decision('e', { dependsOn: ['d'] }),
+      decision('f', { dependsOn: ['e'] }),
+    ];
+    const health = decisionHealth(decisions, assumptions, today);
+    assert.equal(health.get('c'), 'at-risk');
+    assert.equal(health.get('f'), 'unverified');
+  });
+
   it('gives superseded decisions no health', () => {
     const decisions = [decision('a', { assumptions: ['broken'], status: 'superseded' })];
     assert.equal(decisionHealth(decisions, assumptions, today).get('a'), undefined);
