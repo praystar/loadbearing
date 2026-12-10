@@ -1,8 +1,7 @@
 import express from 'express';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
-import { bookingRoutes } from './routes/bookingRoutes.js';
-import { equipmentRoutes } from './routes/equipmentRoutes.js';
-import { getDashboard } from './services/dashboardService.js';
+import { assumptionRoutes } from './routes/assumptionRoutes.js';
+import { decisionRoutes } from './routes/decisionRoutes.js';
 
 /** Builds the app without opening a port, so tests can use it directly. */
 export function createApp() {
@@ -11,9 +10,8 @@ export function createApp() {
   app.use(express.json({ limit: '20kb' }));
 
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
-  app.get('/api/dashboard', async (_req, res) => res.json(await getDashboard()));
-  app.use('/api/equipment', equipmentRoutes);
-  app.use('/api/bookings', bookingRoutes);
+  app.use('/api/assumptions', assumptionRoutes);
+  app.use('/api/decisions', decisionRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
