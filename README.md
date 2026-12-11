@@ -139,3 +139,53 @@ column one letter wide. They now sit on their own line. This was found by using 
 - Two people saving at the same moment could get past the checks for loops and for records in use.
 - Every request for records reads all of the team's, which suits a team's list but not a very large one.
 - Nothing sends reminders. Overdue reviews only show in the app.
+
+## AI development experience
+
+Two AI tools were used:
+
+- **Claude Code** wrote most of the application, its tests and these documents.
+- **Code0**, the VS Code extension, was used to understand the code, extend the tests and add a feature.
+  It ran with GitHub Copilot as its AI provider.
+
+Code0's work was checked separately each time, using Claude Code to compare its answers with the
+source and to run the tests. Code0 was most useful for finding what the tests had missed.
+
+### Tasks done with Code0
+
+**1. Understand how risk spreads**
+
+- **How it helped:** it traced how a broken assumption reaches decisions that never mention it, and
+  listed every function involved. It also found that `decisionHealth` was tested across only one link.
+- **What was verified:** the functions, line numbers and test cases it named match the code. Breaking
+  the rule for longer chains in a separate copy still passed all 50 API tests, so the gap was real.
+- **Outcome:** a missing test for the app's main rule, written in task 2.
+
+**2. Test risk across longer chains**
+
+- **How it helped:** it wrote a test in `server/tests/graph.test.js` with two chains of three
+  decisions, one starting from a broken assumption and one from an overdue one.
+- **What was verified:** the change was read line by line, and all 51 API tests passed. With the rule
+  broken again in a separate copy, the new test fails, as it should.
+- **Outcome:** the test was kept as written, and the gap is closed.
+
+**3. Test the limit on request size**
+
+- **How it helped:** it wrote the missing test for requests over the 20 KB limit, in
+  `server/tests/overview.test.js`.
+- **What was verified:** the test fails if the limit is raised or the error handling is removed. One
+  full test run failed once while this was being checked. The new test was not the problem: 3,500
+  oversized requests all got the right answer. The search did show that two test runs at once broke
+  each other, which is fixed above.
+- **Outcome:** the test was kept as written. All 52 API tests passed at that point.
+
+**4. Show why a decision needs attention**
+
+- **How it helped:** it planned and built the "Why it needs attention" section on the decision page,
+  across the API and the website, with a test for each. It reused the paths the app already works out.
+- **What was verified:** the change was read line by line and viewed at desktop and phone widths.
+  Breaking the feature six ways in a separate copy made a test fail every time.
+- **Outcome:** kept, with one correction made afterwards using Claude Code. The section also appeared
+  on replaced decisions, where it said no broken assumption reached them even when one did. It is now
+  hidden when there is nothing to show, and a new test covers that. All 53 API tests and 17 website
+  tests passed at that point.
