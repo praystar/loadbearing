@@ -7,6 +7,15 @@ export class ApiError extends Error {
   }
 }
 
+const ACCESS_CODES = ['NOT_SIGNED_IN', 'NO_TEAM'];
+const listeners = new Set();
+
+/** Calls `listener(code)` when the server says the session or the team is gone. */
+export function onAccessLost(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
 export async function request(path, { method = 'GET', body, signal } = {}) {
   let response;
   try {
@@ -24,7 +33,8 @@ export async function request(path, { method = 'GET', body, signal } = {}) {
   // The dev proxy answers without JSON when the API is down.
   const data = await response.json().catch(() => null);
   if (!response.ok || data === null) {
-    const { message, details = [] } = data?.error ?? {};
+    const { code, message, details = [] } = data?.error ?? {};
+    if (ACCESS_CODES.includes(code)) listeners.forEach((listener) => listener(code));
     throw new ApiError(
       message ?? 'The server did not respond properly. Please try again.',
       response.status,

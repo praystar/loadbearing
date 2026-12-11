@@ -6,6 +6,17 @@ const text = (label, max) => (value) => {
   if (!trimmed) return `${label} is required`;
   return trimmed.length > max ? `${label} must be ${max} characters or fewer` : null;
 };
+const ownerId = (value) => (value ? null : 'Choose an owner');
+const name = text('Your name', 60);
+const email = (value) =>
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
+    ? null
+    : 'Enter an email address, like name@example.com';
+const oldPassword = (value) => (value ? null : 'Enter your password');
+const newPassword = (value) => {
+  if (value.length < 8) return 'Use at least 8 characters';
+  return value.length > 128 ? 'Use 128 characters or fewer' : null;
+};
 const reviewDate = (value) => (value ? null : 'Choose a review date');
 
 function check(rules, values) {
@@ -17,12 +28,19 @@ function check(rules, values) {
   return errors;
 }
 
+export const validateSignUp = (values) => check({ name, email, password: newPassword }, values);
+export const validateLogIn = (values) => check({ email, password: oldPassword }, values);
+export const validateName = (values) => check({ name }, values);
+export const validatePasswordChange = (values) =>
+  check({ currentPassword: oldPassword, password: newPassword }, values);
+export const validateTeam = (values) => check({ name: text('Team name', 60) }, values);
+
 export const validateAssumption = (values) =>
   check(
     {
       statement: text('Statement', 200),
       signpost: text('Warning sign', 300),
-      owner: text('Owner', 60),
+      ownerId,
       reviewBy: reviewDate,
     },
     values,
@@ -30,7 +48,7 @@ export const validateAssumption = (values) =>
 
 export function validateDecision(values) {
   const errors = check(
-    { title: text('Title', 120), choice: text('Reason', 1000), owner: text('Owner', 60) },
+    { title: text('Title', 120), choice: text('Reason', 1000), ownerId },
     values,
   );
   if (!values.assumptions.length && !values.dependsOn.length) {
@@ -40,7 +58,7 @@ export function validateDecision(values) {
 }
 
 export function validateCheck(values, today) {
-  const rules = { note: text('Note', 500), by: text('Your name', 60) };
+  const rules = { note: text('Note', 500) };
   if (values.result === 'held') {
     rules.reviewBy = (value) =>
       reviewDate(value) ?? (value < today ? 'The next review cannot be in the past' : null);
