@@ -63,6 +63,58 @@ test('the overview shows how a broken assumption reaches indirect decisions', as
   expect(screen.getByText(/Through “One server”/)).toBeTruthy();
 });
 
+test('a decision explains the broken and overdue assumptions reaching it', async () => {
+  routes['GET /api/decisions/d3'] = [200, {
+    _id: 'd3',
+    title: 'Final decision',
+    choice: 'Keep both paths',
+    owner: 'Asha',
+    status: 'active',
+    health: 'at-risk',
+    assumptions: [],
+    attention: [
+      {
+        assumption: { _id: 'a1', statement: 'Traffic stays low', owner: 'Asha', state: 'broken' },
+        path: [{ _id: 'd1', title: 'Broken basis' }, { _id: 'd3', title: 'Final decision' }],
+      },
+      {
+        assumption: { _id: 'a2', statement: 'Cache stays warm', owner: 'Ravi', state: 'overdue' },
+        path: [{ _id: 'd2', title: 'Overdue basis' }, { _id: 'd3', title: 'Final decision' }],
+      },
+    ],
+    dependsOn: [],
+    dependents: [],
+  }];
+  open('/decisions/d3');
+
+  expect(await screen.findByRole('heading', { name: 'Why it needs attention' })).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Traffic stays low' }).getAttribute('href'))
+    .toBe('/assumptions/a1');
+  expect(screen.getByRole('link', { name: 'Cache stays warm' }).getAttribute('href'))
+    .toBe('/assumptions/a2');
+  expect(screen.getByText('Decision path: Broken basis > Final decision')).toBeTruthy();
+  expect(screen.getByText('Decision path: Overdue basis > Final decision')).toBeTruthy();
+});
+
+test('a replaced decision does not ask for attention', async () => {
+  routes['GET /api/decisions/d4'] = [200, {
+    _id: 'd4',
+    title: 'Old decision',
+    choice: 'Use one server',
+    owner: 'Asha',
+    status: 'superseded',
+    health: null,
+    assumptions: [{ _id: 'a1', statement: 'Traffic stays low', owner: 'Asha', state: 'broken' }],
+    attention: [],
+    dependsOn: [],
+    dependents: [],
+  }];
+  open('/decisions/d4');
+
+  expect(await screen.findByRole('heading', { name: 'Old decision' })).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: 'Why it needs attention' })).toBeNull();
+});
+
 test('a failed load can be tried again', async () => {
   open('/assumptions');
   const retry = await screen.findByRole('button', { name: 'Try again' });

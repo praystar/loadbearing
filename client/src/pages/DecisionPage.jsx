@@ -34,6 +34,22 @@ function LinkedAssumptions({ assumptions }) {
   );
 }
 
+function Attention({ reasons }) {
+  return (
+    <ul className="rows">
+      {reasons.map(({ assumption, path }) => (
+        <li key={assumption._id}>
+          <Link to={`/assumptions/${assumption._id}`}>{assumption.statement}</Link>
+          <span className="meta">
+            Decision path: {path.map(({ title }) => title).join(' > ')}
+          </span>
+          <Badge state={assumption.state} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function DecisionPage() {
   const { id } = useParams();
   const { data, error, reload } = useApi(`/decisions/${id}`);
@@ -53,6 +69,12 @@ export function DecisionPage() {
         <h2>Assumptions it rests on</h2>
         <LinkedAssumptions assumptions={data.assumptions} />
       </section>
+      {data.attention.length > 0 && (
+        <section>
+          <h2>Why it needs attention</h2>
+          <Attention reasons={data.attention} />
+        </section>
+      )}
       <div className="columns">
         <section>
           <h2>Depends on</h2>

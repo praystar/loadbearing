@@ -20,11 +20,18 @@ export async function getDecision(id) {
   const decision = decisions.find(({ _id }) => String(_id) === id.toLowerCase());
   if (!decision) throw AppError.notFound('Decision');
 
+  const attention = assumptions
+    .filter(({ state }) => state === 'broken' || state === 'overdue')
+    .flatMap((assumption) => assumption.impact
+      .filter(({ decision: affected }) => String(affected._id) === String(decision._id))
+      .map(({ path }) => ({ assumption: summariseAssumption(assumption), path })));
+
   return {
     ...decision,
     assumptions: assumptions
       .filter(({ _id }) => has(decision.assumptions, _id))
       .map(summariseAssumption),
+    attention,
     dependsOn: decisions.filter(({ _id }) => has(decision.dependsOn, _id)).map(summarise),
     dependents: decisions.filter(({ dependsOn }) => has(dependsOn, decision._id)).map(summarise),
   };

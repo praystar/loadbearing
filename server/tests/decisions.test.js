@@ -71,6 +71,31 @@ describe('decisions API', () => {
     assert.equal(body.health, 'at-risk');
   });
 
+  it('explains broken and overdue assumptions that reach a decision indirectly', async () => {
+    const overdue = await addAssumption({
+      statement: 'Overdue assumption',
+      reviewBy: daysFromToday(-1),
+    });
+    const brokenBasis = await addDecision({ title: 'Broken basis', assumptions: [assumption._id] });
+    const overdueBasis = await addDecision({ title: 'Overdue basis', assumptions: [overdue._id] });
+    const final = await addDecision({
+      title: 'Final decision',
+      dependsOn: [brokenBasis._id, overdueBasis._id],
+    });
+    await breakIt(assumption);
+
+    const { body } = await api.get(`/api/decisions/${final._id}`);
+    const reasons = body.attention.map(({ assumption: item, path }) => [
+      item.statement,
+      item.state,
+      path.map(({ title }) => title),
+    ]);
+    assert.deepEqual(reasons.sort(([left], [right]) => left.localeCompare(right)), [
+      ['Overdue assumption', 'overdue', ['Overdue basis', 'Final decision']],
+      [assumption.statement, 'broken', ['Broken basis', 'Final decision']],
+    ]);
+  });
+
   it('filters by health', async () => {
     const late = await addAssumption({ reviewBy: daysFromToday(-1) });
     await addDecision({ title: 'Fine', assumptions: [assumption._id] });
