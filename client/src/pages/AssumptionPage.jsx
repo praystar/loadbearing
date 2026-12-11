@@ -11,7 +11,7 @@ function Impact({ id }) {
   const { data, error, reload } = useApi(`/assumptions/${id}/impact`);
   if (!data) return <PageState error={error} reload={reload} />;
   if (!data.length) return <p className="empty">No active decision rests on this.</p>;
-  return <ImpactList impact={data} />;
+  return <div className="panel"><ImpactList impact={data} /></div>;
 }
 
 function History({ checks }) {
@@ -40,7 +40,7 @@ export function AssumptionPage() {
         <h1>{data.statement}</h1>
         <Badge state={data.state} />
       </div>
-      <dl className="facts">
+      <dl className="facts panel">
         <div><dt>Warning sign</dt><dd>{data.signpost}</dd></div>
         <div><dt>Owner</dt><dd>{data.owner}</dd></div>
         <div><dt>Confidence</dt><dd className="capital">{data.confidence}</dd></div>
@@ -53,7 +53,9 @@ export function AssumptionPage() {
         </section>
         <section>
           <h2>Record a check</h2>
-          <CheckForm assumptionId={id} onSaved={setData} />
+          <div className="panel">
+            <CheckForm assumptionId={id} onSaved={setData} />
+          </div>
         </section>
       </div>
       <section>

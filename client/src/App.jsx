@@ -11,6 +11,7 @@ import { Overview } from './pages/Overview.jsx';
 export function App() {
   return (
     <>
+      <a className="skip-link" href="#main">Skip to content</a>
       <header className="site-header">
         <NavLink to="/" className="brand">
           <img src="/icon.svg" alt="" width="26" height="26" />
@@ -22,7 +23,7 @@ export function App() {
           <NavLink to="/decisions">Decisions</NavLink>
         </nav>
       </header>
-      <main>
+      <main id="main" tabIndex="-1">
         <Routes>
           <Route index element={<Overview />} />
           <Route path="assumptions">

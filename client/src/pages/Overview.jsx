@@ -11,7 +11,7 @@ function Counts({ title, link, counts }) {
   return (
     <section>
       <h2>{title}</h2>
-      <ul className="counts">
+      <ul className="counts panel">
         {Object.entries(counts).map(([state, number]) => (
           <li key={state}>
             <Link to={link + state}>
@@ -29,16 +29,20 @@ function BrokenAssumption({ assumption }) {
   const { _id, statement, owner, impact } = assumption;
   return (
     <section className="broken-card">
-      <p className="broken-label">Broken assumption · {owner}</p>
-      <h2><Link to={`/assumptions/${_id}`}>{statement}</Link></h2>
-      {impact.length ? (
-        <>
-          <p>{decisionCount(impact.length)} at risk:</p>
-          <ImpactList impact={impact} />
-        </>
-      ) : (
-        <p>No active decision rests on it.</p>
-      )}
+      <div className="broken-beam">
+        <p>Broken assumption · {owner}</p>
+        <h2><Link to={`/assumptions/${_id}`}>{statement}</Link></h2>
+      </div>
+      <div className="broken-load">
+        {impact.length ? (
+          <>
+            <p>{decisionCount(impact.length)} at risk:</p>
+            <ImpactList impact={impact} />
+          </>
+        ) : (
+          <p>No active decision rests on it.</p>
+        )}
+      </div>
     </section>
   );
 }
@@ -68,12 +72,15 @@ function MostLoad({ assumptions }) {
       </p>
     );
   }
+  // The list is sorted by load, so the first one sets the full width of the bars.
+  const heaviest = assumptions[0].load;
   return (
     <ul className="rows">
       {assumptions.map(({ _id, statement, load }) => (
         <li key={_id}>
           <Link to={`/assumptions/${_id}`}>{statement}</Link>
           <span className="meta">Holds up {decisionCount(load)}</span>
+          <span className="load" style={{ '--share': load / heaviest }} aria-hidden="true" />
         </li>
       ))}
     </ul>
