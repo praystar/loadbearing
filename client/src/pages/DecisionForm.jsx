@@ -2,43 +2,44 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { request } from '../api.js';
 import { Choices } from '../components/Choices.jsx';
 import { Field } from '../components/Field.jsx';
-import { PageState } from '../components/PageState.jsx';
+import { OwnerField, firstOwner } from '../components/OwnerField.jsx';
+import { waitFor } from '../components/PageState.jsx';
+import { useAccount } from '../hooks/useAccount.jsx';
 import { useApi } from '../hooks/useApi.js';
 import { useForm } from '../hooks/useForm.js';
 import { validateDecision } from '../utils/validate.js';
 
 const idsOf = (items = []) => items.map(({ _id }) => _id);
 
-/** Loads the available links, and the record when editing, before showing the form. */
+/** Loads the team and the available links, and the record when editing, before showing the form. */
 export function DecisionForm() {
   const { id } = useParams();
+  const team = useApi('/team');
   const assumptions = useApi('/assumptions');
   const decisions = useApi('/decisions');
   const saved = useApi(id ? `/decisions/${id}` : null);
 
-  const needed = id ? [assumptions, decisions, saved] : [assumptions, decisions];
-  const failed = needed.filter(({ error }) => error);
-  if (needed.some(({ data }) => !data)) {
-    const reload = () => failed.forEach((item) => item.reload());
-    return <PageState error={failed[0]?.error} reload={reload} />;
-  }
   return (
-    <Form
-      key={id ?? 'new'}
-      saved={saved.data}
-      assumptions={assumptions.data}
-      decisions={decisions.data.filter(({ _id }) => _id !== id)}
-    />
+    waitFor(team, assumptions, decisions, ...(id ? [saved] : [])) ?? (
+      <Form
+        key={id ?? 'new'}
+        saved={saved.data}
+        members={team.data.members}
+        assumptions={assumptions.data}
+        decisions={decisions.data.filter(({ _id }) => _id !== id)}
+      />
+    )
   );
 }
 
-function Form({ saved, assumptions, decisions }) {
+function Form({ saved, members, assumptions, decisions }) {
+  const { account } = useAccount();
   const navigate = useNavigate();
   const { values, errors, formProps, field, set, formError, saving } = useForm({
     initial: {
       title: saved?.title ?? '',
       choice: saved?.choice ?? '',
-      owner: saved?.owner ?? '',
+      ownerId: firstOwner(saved, members, account),
       status: saved?.status ?? 'active',
       assumptions: idsOf(saved?.assumptions),
       dependsOn: idsOf(saved?.dependsOn),
@@ -62,7 +63,7 @@ function Form({ saved, assumptions, decisions }) {
       />
       <Field as="textarea" rows="3" label="Why is this the right choice?" {...field('choice')} />
       <div className="field-row">
-        <Field label="Owner" {...field('owner')} />
+        <OwnerField label="Owner" members={members} saved={saved} {...field('ownerId')} />
         {saved ? (
           <Field as="select" label="Status" {...field('status')}>
             <option value="active">Active</option>

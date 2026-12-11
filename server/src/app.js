@@ -1,7 +1,10 @@
 import express from 'express';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
+import { requireTeam, requireUser } from './middleware/session.js';
+import { accountRoutes, sessionRoutes } from './routes/accountRoutes.js';
 import { assumptionRoutes } from './routes/assumptionRoutes.js';
 import { decisionRoutes } from './routes/decisionRoutes.js';
+import { inviteRoutes, teamRoutes } from './routes/teamRoutes.js';
 import { getOverview } from './services/overviewService.js';
 
 /** Builds the app without opening a port, so tests can use it directly. */
@@ -11,9 +14,16 @@ export function createApp() {
   app.use(express.json({ limit: '20kb' }));
 
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
-  app.get('/api/overview', async (_req, res) => res.json(await getOverview()));
-  app.use('/api/assumptions', assumptionRoutes);
-  app.use('/api/decisions', decisionRoutes);
+  app.use('/api/account', accountRoutes);
+  app.use('/api/session', sessionRoutes);
+  app.use('/api/team', teamRoutes);
+  app.use('/api/invites', inviteRoutes);
+
+  // Everything below belongs to a team.
+  const members = [requireUser, requireTeam];
+  app.get('/api/overview', members, async (req, res) => res.json(await getOverview(req.user.team)));
+  app.use('/api/assumptions', members, assumptionRoutes);
+  app.use('/api/decisions', members, decisionRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

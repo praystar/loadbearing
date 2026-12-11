@@ -2,10 +2,13 @@ import mongoose from 'mongoose';
 
 export const CONFIDENCE_LEVELS = ['low', 'medium', 'high'];
 
+const { ObjectId } = mongoose.Schema.Types;
+
 const checkSchema = new mongoose.Schema(
   {
     result: { type: String, required: true, enum: ['held', 'broke'] },
     note: { type: String, required: true, trim: true, maxlength: 500 },
+    // The name at the time: history should not change when a person does.
     by: { type: String, required: true, trim: true, maxlength: 60 },
     at: { type: Date, default: Date.now },
   },
@@ -15,7 +18,8 @@ const checkSchema = new mongoose.Schema(
 const assumptionSchema = new mongoose.Schema(
   {
     statement: { type: String, required: true, trim: true, maxlength: 200 },
-    owner: { type: String, required: true, trim: true, maxlength: 60 },
+    team: { type: ObjectId, ref: 'Team', required: true, index: true },
+    ownerId: { type: ObjectId, ref: 'User', required: true },
     confidence: { type: String, required: true, enum: CONFIDENCE_LEVELS },
     // The observable sign that the assumption is failing.
     signpost: { type: String, required: true, trim: true, maxlength: 300 },

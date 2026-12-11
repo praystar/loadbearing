@@ -8,8 +8,8 @@ const LIST_LENGTH = 5;
 const countBy = (items, key, labels) =>
   Object.fromEntries(labels.map((label) => [label, items.filter((item) => item[key] === label).length]));
 
-export async function getOverview() {
-  const { date, assumptions, decisions } = await loadRegister();
+export async function getOverview(team) {
+  const { date, assumptions, decisions } = await loadRegister(team);
   const dueLimit = addDays(date, DUE_SOON_DAYS);
 
   return {

@@ -1,32 +1,7 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { App } from '../src/App.jsx';
-
-// Only the network is replaced: routes maps "METHOD /path" to [status, body].
-let routes;
-let sent;
-
-beforeEach(() => {
-  routes = {};
-  sent = [];
-  vi.stubGlobal('fetch', async (url, { method, body }) => {
-    const key = `${method} ${url}`;
-    sent.push({ key, body: body && JSON.parse(body) });
-    if (!routes[key]) throw new TypeError(`No answer for ${key}`);
-    const [status, data] = routes[key];
-    return new Response(JSON.stringify(data), { status });
-  });
-});
-afterEach(cleanup);
-
-const open = (path) =>
-  render(
-    <MemoryRouter initialEntries={[path]}>
-      <App />
-    </MemoryRouter>,
-  );
+import { expect, test } from 'vitest';
+import { open, routes, sent } from './helpers.jsx';
 
 const traffic = {
   _id: 'a1',
@@ -127,19 +102,19 @@ test('a failed load can be tried again', async () => {
 
 test('an incomplete form is not sent, and the first mistake gets focus', async () => {
   open('/assumptions/new');
-  await userEvent.click(screen.getByRole('button', { name: 'Save assumption' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Save assumption' }));
 
   const statement = screen.getByLabelText('What are you taking for granted?');
   expect(document.activeElement).toBe(statement);
   expect(statement.getAttribute('aria-invalid')).toBe('true');
   expect(screen.getByText('Statement is required')).toBeTruthy();
-  expect(sent).toEqual([]);
+  expect(sent.every(({ key }) => key.startsWith('GET'))).toBe(true);
 });
 
 test('a loop the server rejects is shown, and the input is kept', async () => {
   const other = { _id: 'd2', title: 'Sessions in memory', health: 'sound', status: 'active' };
   const saved = {
-    _id: 'd1', title: 'One server', choice: 'Simple', owner: 'Rahul', status: 'active',
+    _id: 'd1', title: 'One server', choice: 'Simple', owner: 'Rahul', ownerId: 'u2', status: 'active',
     assumptions: [traffic], dependsOn: [], dependents: [],
   };
   routes['GET /api/assumptions'] = [200, [traffic]];
@@ -155,27 +130,53 @@ test('a loop the server rejects is shown, and the input is kept', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Save decision' }));
 
   expect((await screen.findByRole('alert')).textContent).toContain('depend on each other');
-  expect(sent.at(-1).body).toMatchObject({ assumptions: ['a1'], dependsOn: ['d2'] });
+  expect(sent.at(-1).body).toMatchObject({ ownerId: 'u2', assumptions: ['a1'], dependsOn: ['d2'] });
   expect(choice.checked).toBe(true);
 });
 
 test('recording a break updates the state and history', async () => {
   routes['GET /api/assumptions/a1'] = [200, traffic];
   routes['GET /api/assumptions/a1/impact'] = [200, []];
-  const check = { result: 'broke', note: 'Peak hit 85', by: 'Asha' };
+  const check = { result: 'broke', note: 'Peak hit 85' };
   routes['POST /api/assumptions/a1/checks'] = [201, {
-    ...traffic, state: 'broken', checks: [{ ...check, at: '2026-12-10T10:00:00Z' }],
+    ...traffic, state: 'broken', checks: [{ ...check, by: 'Asha', at: '2026-12-10T10:00:00Z' }],
   }];
   open('/assumptions/a1');
 
   await userEvent.click(await screen.findByLabelText('It broke'));
   await userEvent.type(screen.getByLabelText('What did you see?'), check.note);
-  await userEvent.type(screen.getByLabelText('Your name'), check.by);
   await userEvent.click(screen.getByRole('button', { name: 'Record check' }));
 
   expect(await screen.findByRole('heading', { name: 'Decisions at risk' })).toBeTruthy();
   expect(screen.getByText('Peak hit 85', { selector: 'li span' })).toBeTruthy();
   expect(sent.at(-1).body).toEqual(check);
+});
+
+test('a new record belongs to the person adding it unless they pick someone else', async () => {
+  routes['POST /api/assumptions'] = [201, traffic];
+  routes['GET /api/assumptions/a1'] = [200, traffic];
+  routes['GET /api/assumptions/a1/impact'] = [200, []];
+  open('/assumptions/new');
+
+  const owner = await screen.findByLabelText('Who keeps an eye on it?');
+  expect(owner.selectedOptions[0].textContent).toBe('Asha (you)');
+  await userEvent.selectOptions(owner, 'Rahul');
+  await userEvent.type(screen.getByLabelText('What are you taking for granted?'), 'Traffic stays low');
+  await userEvent.type(screen.getByLabelText('What would warn you that it is failing?'), 'Peak');
+  await userEvent.click(screen.getByRole('button', { name: 'Save assumption' }));
+
+  await screen.findByRole('heading', { name: 'Traffic stays low' });
+  expect(sent.find(({ key }) => key.startsWith('POST')).body.ownerId).toBe('u2');
+});
+
+test('a record whose owner has left needs a new owner before it is saved', async () => {
+  routes['GET /api/assumptions/a1'] = [200, { ...traffic, owner: 'Meera', ownerId: 'u9' }];
+  open('/assumptions/a1/edit');
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Save assumption' }));
+  expect(screen.getByText('Choose an owner', { selector: '.field-error' })).toBeTruthy();
+  expect(screen.getByText('Meera is no longer in the team.')).toBeTruthy();
+  expect(sent.some(({ key }) => key.startsWith('PUT'))).toBe(false);
 });
 
 test('deleting asks first and explains a refusal', async () => {
@@ -192,7 +193,7 @@ test('deleting asks first and explains a refusal', async () => {
   expect(await screen.findByText('One decision still rests on this')).toBeTruthy();
 });
 
-test('an unknown address shows a way back', () => {
+test('an unknown address shows a way back', async () => {
   open('/nowhere');
-  expect(screen.getByRole('heading', { name: 'Page not found' })).toBeTruthy();
+  expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeTruthy();
 });

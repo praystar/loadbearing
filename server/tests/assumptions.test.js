@@ -3,7 +3,7 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 import { Assumption } from '../src/models/Assumption.js';
 import {
   addAssumption, addDecision, api, assumptionBody, breakIt, check, clearData, closeTestDatabase,
-  daysFromToday, openTestDatabase,
+  daysFromToday, member, openTestDatabase,
 } from './helpers.js';
 
 const fieldsOf = (response) => response.body.error.details.map(({ field }) => field).sort();
@@ -14,11 +14,11 @@ describe('assumptions API', () => {
   after(closeTestDatabase);
 
   it('creates an assumption and stores it as holding', async () => {
-    const response = await api.post('/api/assumptions').send(assumptionBody({ owner: '  Asha ' }));
+    const response = await api.post('/api/assumptions').send(assumptionBody({ statement: '  Padded ' }));
 
     assert.equal(response.status, 201);
     const stored = await Assumption.findById(response.body._id).lean();
-    assert.equal(stored.owner, 'Asha');
+    assert.equal(stored.statement, 'Padded');
     assert.equal(stored.status, 'holding');
     assert.deepEqual(stored.checks, []);
   });
@@ -26,7 +26,7 @@ describe('assumptions API', () => {
   it('names every invalid field', async () => {
     const response = await api
       .post('/api/assumptions')
-      .send({ statement: ' ', owner: 'Asha', confidence: 'certain', reviewBy: '2026-02-30' });
+      .send({ statement: ' ', ownerId: member._id, confidence: 'certain', reviewBy: '2026-02-30' });
 
     assert.equal(response.status, 400);
     assert.deepEqual(fieldsOf(response), ['confidence', 'reviewBy', 'signpost', 'statement']);
@@ -79,11 +79,11 @@ describe('assumptions API', () => {
     await breakIt(assumption);
     const response = await api
       .put(`/api/assumptions/${assumption._id}`)
-      .send(assumptionBody({ owner: 'Meera' }));
+      .send(assumptionBody({ statement: 'Reworded' }));
 
     assert.equal(response.status, 200);
     const stored = await Assumption.findById(assumption._id);
-    assert.equal(stored.owner, 'Meera');
+    assert.equal(stored.statement, 'Reworded');
     assert.equal(stored.status, 'broken');
     assert.equal(stored.checks.length, 1);
   });
@@ -125,7 +125,7 @@ describe('checking an assumption', () => {
   it('renews an overdue assumption that still holds', async () => {
     const assumption = await addAssumption({ reviewBy: daysFromToday(-5) });
     const reviewBy = daysFromToday(60);
-    const { body } = await check(assumption, { result: 'held', note: 'Peak 20', by: 'Asha', reviewBy });
+    const { body } = await check(assumption, { result: 'held', note: 'Peak 20', reviewBy });
 
     assert.equal(body.state, 'holding');
     assert.equal(body.reviewBy, reviewBy);
@@ -135,7 +135,7 @@ describe('checking an assumption', () => {
     const assumption = await addAssumption();
     await breakIt(assumption);
     const { body } = await check(assumption, {
-      result: 'held', note: 'Cache added', by: 'Asha', reviewBy: daysFromToday(10),
+      result: 'held', note: 'Cache added', reviewBy: daysFromToday(10),
     });
 
     assert.equal(body.state, 'holding');
@@ -145,14 +145,14 @@ describe('checking an assumption', () => {
   it('asks for a next review date that is not in the past when it held', async () => {
     const assumption = await addAssumption();
     for (const reviewBy of [undefined, daysFromToday(-1)]) {
-      const response = await check(assumption, { result: 'held', note: 'Fine', by: 'Asha', reviewBy });
+      const response = await check(assumption, { result: 'held', note: 'Fine', reviewBy });
       assert.equal(response.status, 400);
       assert.deepEqual(fieldsOf(response), ['reviewBy']);
     }
   });
 
   it('needs a note, so the history says what was seen', async () => {
-    const response = await check(await addAssumption(), { result: 'broke', by: 'Asha' });
+    const response = await check(await addAssumption(), { result: 'broke' });
     assert.equal(response.status, 400);
     assert.deepEqual(fieldsOf(response), ['note']);
   });

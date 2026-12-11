@@ -64,6 +64,10 @@ main:focus { outline: none; }
 .site-header nav a:hover { color: var(--ink); border-bottom-color: var(--line); }
 .site-header nav a.active { color: var(--ink); border-bottom-color: var(--steel); }
 
+.site-header .account-nav { margin-left: auto; min-width: 0; }
+.account-nav a { max-width: 200px; }
+.account-nav span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 main { display: grid; gap: 36px; max-width: 1040px; margin: 0 auto; padding: 36px 20px 80px; }
 main > *, .columns > * { min-width: 0; }
 section { display: grid; gap: 14px; align-content: start; }
@@ -130,6 +134,7 @@ button:disabled { opacity: 0.6; cursor: default; }
 .rows li > a:first-child:hover { text-decoration: underline; }
 .rows .meta { grid-column: 1; }
 .rows .badge { grid-column: 2; grid-row: 1 / span 2; }
+.members .actions { grid-column: 2; grid-row: 1 / span 2; justify-content: end; }
 .load { grid-column: 1 / -1; height: 6px; margin-top: 6px; background: linear-gradient(var(--steel) 0 0) 0 0 / calc(var(--share) * 100%) 100% no-repeat var(--line); }
 
 .counts { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0; overflow: hidden; list-style: none; }
@@ -170,6 +175,9 @@ button:disabled { opacity: 0.6; cursor: default; }
 .filters label:first-child { flex: 1 1 240px; }
 .filters label:last-child { flex: 0 1 180px; }
 .form { display: grid; gap: 26px; max-width: 720px; }
+.narrow { display: grid; gap: 24px; max-width: 440px; }
+.invite { display: grid; gap: 16px; }
+.panel > .form + [role='status']:not(:empty) { margin-top: 14px; }
 .check-form { display: grid; gap: 18px; }
 .check-form button { justify-self: start; }
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
@@ -188,7 +196,7 @@ input:not([type='checkbox'], [type='radio']), textarea, select {
 }
 input:hover, textarea:hover, select:hover { border-color: var(--ink); }
 textarea { resize: vertical; }
-input[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: var(--bad); }
+input[aria-invalid='true'], textarea[aria-invalid='true'], select[aria-invalid='true'] { border-color: var(--bad); }
 .field-error, .form-error { color: var(--bad); font-size: 0.95rem; font-weight: 600; }
 input[type='checkbox'], input[type='radio'] { width: 18px; height: 18px; margin: 0; accent-color: var(--steel); }
 .radios { display: flex; flex-wrap: wrap; gap: 0 24px; }
@@ -198,15 +206,61 @@ input[type='checkbox'], input[type='radio'] { width: 18px; height: 18px; margin:
 .choice-list label:hover { background: var(--tint); }
 .choice-list label + label { border-top: 1px solid var(--line); }
 
+/* Password with its Show button inside the box */
+.password { position: relative; }
+.password input:not([type='checkbox'], [type='radio']) { padding-right: 76px; }
+.password input::-ms-reveal { display: none; }
+.password button { position: absolute; inset: 1px 1px 1px auto; min-height: 0; padding: 0 14px; border: 0; color: var(--steel); background: none; font-size: 0.9rem; }
+.password button:hover { text-decoration: underline; }
+.password button:active { transform: none; }
+.password button:focus-visible { outline-offset: -3px; }
+
+/* Log in and sign up: the form lines up with the logo, the other half runs to the edge. */
+main:has(> .entry) { max-width: none; padding: 0; }
+.entry { display: grid; grid-template-columns: 1fr 1fr; min-height: calc(100svh - 61px); }
+.entry > * { display: grid; align-content: center; min-width: 0; padding-block: 48px; }
+.entry-form { gap: 28px; padding-inline: max(20px, calc(100% - 500px)) 48px; background: var(--surface); }
+.entry-form > * { max-width: 400px; }
+.entry-form .form { gap: 20px; }
+.entry-form .actions { margin-top: 4px; }
+.entry-form .actions button { width: 100%; min-height: 48px; }
+.entry-about { gap: 28px; padding-inline: 48px max(20px, calc(100% - 500px)); color: #fff; background: var(--steel-dark); }
+.entry-about > p { max-width: 20ch; font-size: 1.75rem; font-weight: 650; line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; }
+.entry-example { color: var(--ink); }
+.entry-example .broken-card { border: 0; }
+.entry-example strong { font-size: 1.35rem; text-wrap: balance; line-height: 1.25; letter-spacing: -0.01em; }
+.entry-example b { font-weight: 600; }
+.entry-example li { animation: hang 0.4s ease-out backwards; }
+.entry-example li li { animation-delay: 0.15s; }
+.entry-example li li li { animation-delay: 0.3s; }
+@keyframes hang { from { opacity: 0; transform: translateY(-8px); } }
+
+/* Not enough room for one row: name beside the logo, links underneath. */
+@media (max-width: 680px) {
+  .site-header { padding-block: 6px 0; }
+  .site-header a { min-height: 46px; }
+  .site-header .account-nav { order: 1; }
+  .site-header nav[aria-label="Main"] { order: 2; width: 100%; }
+}
+
+/* One column: the form first, what the app does below it. */
+@media (max-width: 800px) {
+  .entry { grid-template-columns: 1fr; min-height: 0; }
+  .entry > * { padding: 40px max(20px, calc(50% - 240px)); }
+  .entry-form > * { max-width: none; }
+}
+
 @media (max-width: 560px) {
   h1 { font-size: 1.65rem; }
   main { gap: 30px; padding-top: 24px; }
-  .site-header { padding-block: 6px 0; }
-  .site-header a { min-height: 46px; }
-  .page-head .button, .actions > *, .check-form button { width: 100%; }
+  .site-header nav[aria-label="Main"] { justify-content: space-between; gap: 10px; }
+  .account-nav a { max-width: 140px; }
+  .page-state .actions, .page-head .button, .actions > *, .check-form button { width: 100%; }
+  /* Asking to confirm takes two buttons: give them their own line, not the name's. */
+  .members .actions:has(.danger) { grid-column: 1 / -1; grid-row: auto; margin-top: 10px; }
   .counts a { padding: 12px 12px 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
+  * { animation: none !important; transition: none !important; }
 }

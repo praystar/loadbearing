@@ -9,7 +9,7 @@ const RESULTS = [['held', 'It still holds'], ['broke', 'It broke']];
 /** Records whether an assumption held or broke, and what was seen. */
 export function CheckForm({ assumptionId, onSaved }) {
   const { values, formProps, field, set, formError, saving } = useForm({
-    initial: { result: 'held', note: '', by: '', reviewBy: localDate(90) },
+    initial: { result: 'held', note: '', reviewBy: localDate(90) },
     validate: (input) => validateCheck(input, localDate()),
     submit: async ({ reviewBy, ...check }) => {
       const updated = await request(`/assumptions/${assumptionId}/checks`, {
@@ -40,12 +40,9 @@ export function CheckForm({ assumptionId, onSaved }) {
         ))}
       </fieldset>
       <Field as="textarea" rows="2" label="What did you see?" {...field('note')} />
-      <div className="field-row">
-        <Field label="Your name" {...field('by')} />
-        {held ? (
-          <Field type="date" label="Check again by" min={localDate()} {...field('reviewBy')} />
-        ) : null}
-      </div>
+      {held ? (
+        <Field type="date" label="Check again by" min={localDate()} {...field('reviewBy')} />
+      ) : null}
       {formError ? <p className="form-error" role="alert">{formError}</p> : null}
       <button className={held ? 'primary' : 'danger'} disabled={saving}>
         {saving ? 'Saving…' : 'Record check'}

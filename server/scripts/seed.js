@@ -3,11 +3,21 @@ import { connectDatabase, disconnectDatabase } from '../src/config/db.js';
 import { env } from '../src/config/env.js';
 import { Assumption } from '../src/models/Assumption.js';
 import { Decision } from '../src/models/Decision.js';
+import { Session } from '../src/models/Session.js';
+import { Team } from '../src/models/Team.js';
+import { User } from '../src/models/User.js';
+import { signUp } from '../src/services/accountService.js';
+import { joinTeam, startTeam } from '../src/services/teamService.js';
 import { addDays, today } from '../src/utils/dates.js';
 
 // The story: a small team building a food ordering app. One early traffic assumption has broken.
 const now = today();
 const inDays = (days) => addDays(now, days);
+
+// Made-up accounts for trying the app locally. They all share this password.
+const DEMO_PASSWORD = 'orders-demo-1';
+const people = ['Asha', 'Rahul', 'Meera', 'Kabir'];
+const emailOf = (name) => `${name.toLowerCase()}@example.com`;
 
 const assumptions = {
   traffic: {
@@ -99,28 +109,46 @@ const decisions = [
   },
 ];
 
+/** The first person starts the team and the others join it, as they would in the app. */
+async function addTeam() {
+  const ids = {};
+  let team;
+  for (const name of people) {
+    const user = await signUp({ name, email: emailOf(name), password: DEMO_PASSWORD });
+    team = team ? await joinTeam(user, team.inviteCode) : await startTeam(user, 'Food orders');
+    ids[name] = user._id;
+  }
+  return { team: team._id, ids };
+}
+
+async function addRecords({ team, ids: userIds }) {
+  const ids = {};
+  for (const [key, { owner, ...data }] of Object.entries(assumptions)) {
+    ids[key] = (await Assumption.create({ ...data, team, ownerId: userIds[owner] }))._id;
+  }
+  for (const { key, owner, assumptions: restsOn = [], dependsOn = [], ...data } of decisions) {
+    const links = {
+      assumptions: restsOn.map((name) => ids[name]),
+      dependsOn: dependsOn.map((name) => ids[name]),
+    };
+    ids[key] = (await Decision.create({ ...data, ...links, team, ownerId: userIds[owner] }))._id;
+  }
+}
+
+const models = [Decision, Assumption, Session, Team, User];
+
 await connectDatabase(env.mongoUri);
 try {
-  const hasData = (await Assumption.exists({})) || (await Decision.exists({}));
-  if (hasData && !process.argv.includes('--reset')) {
-    console.error('The database already has data. Run "npm run seed -- --reset" to replace it.');
+  const found = await Promise.all(models.map((model) => model.exists({})));
+  if (found.some(Boolean) && !process.argv.includes('--reset')) {
+    console.error('The database already has data. Run "npm run seed -- --reset" to replace it,');
+    console.error('which deletes every account, team and record in it.');
     process.exitCode = 1;
   } else {
-    await Decision.deleteMany({});
-    await Assumption.deleteMany({});
-
-    const ids = {};
-    for (const [key, data] of Object.entries(assumptions)) {
-      ids[key] = (await Assumption.create(data))._id;
-    }
-    for (const { key, assumptions: restsOn = [], dependsOn = [], ...data } of decisions) {
-      const links = {
-        assumptions: restsOn.map((name) => ids[name]),
-        dependsOn: dependsOn.map((name) => ids[name]),
-      };
-      ids[key] = (await Decision.create({ ...data, ...links }))._id;
-    }
+    for (const model of models) await model.deleteMany({});
+    await addRecords(await addTeam());
     console.log(`Added ${Object.keys(assumptions).length} assumptions and ${decisions.length} decisions.`);
+    console.log(`Log in as ${emailOf(people[0])} with the password ${DEMO_PASSWORD}`);
   }
 } finally {
   await disconnectDatabase();

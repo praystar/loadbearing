@@ -1,27 +1,34 @@
 import { Link, useNavigate, useParams } from 'react-router';
 import { request } from '../api.js';
 import { Field } from '../components/Field.jsx';
-import { PageState } from '../components/PageState.jsx';
+import { OwnerField, firstOwner } from '../components/OwnerField.jsx';
+import { waitFor } from '../components/PageState.jsx';
+import { useAccount } from '../hooks/useAccount.jsx';
 import { useApi } from '../hooks/useApi.js';
 import { useForm } from '../hooks/useForm.js';
 import { localDate } from '../utils/dates.js';
 import { validateAssumption } from '../utils/validate.js';
 
-/** When editing, loads the record first so that the form can start from its values. */
+/** Loads the team, and the record when editing, so that the form can start from its values. */
 export function AssumptionForm() {
   const { id } = useParams();
-  const { data, error, reload } = useApi(id ? `/assumptions/${id}` : null);
-  if (id && !data) return <PageState error={error} reload={reload} />;
-  return <Form key={id ?? 'new'} saved={data} />;
+  const team = useApi('/team');
+  const saved = useApi(id ? `/assumptions/${id}` : null);
+  return (
+    waitFor(team, ...(id ? [saved] : [])) ?? (
+      <Form key={id ?? 'new'} saved={saved.data} members={team.data.members} />
+    )
+  );
 }
 
-function Form({ saved }) {
+function Form({ saved, members }) {
+  const { account } = useAccount();
   const navigate = useNavigate();
   const { formProps, field, formError, saving } = useForm({
     initial: {
       statement: saved?.statement ?? '',
       signpost: saved?.signpost ?? '',
-      owner: saved?.owner ?? '',
+      ownerId: firstOwner(saved, members, account),
       confidence: saved?.confidence ?? 'medium',
       reviewBy: saved?.reviewBy ?? localDate(90),
     },
@@ -50,7 +57,12 @@ function Form({ saved }) {
         {...field('signpost')}
       />
       <div className="field-row">
-        <Field label="Who keeps an eye on it?" {...field('owner')} />
+        <OwnerField
+          label="Who keeps an eye on it?"
+          members={members}
+          saved={saved}
+          {...field('ownerId')}
+        />
         <Field as="select" label="How sure are you?" {...field('confidence')}>
           <option value="low">Low</option>
           <option value="medium">Medium</option>

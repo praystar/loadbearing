@@ -4,19 +4,20 @@ import { Decision } from '../models/Decision.js';
 import { AppError } from '../utils/AppError.js';
 import { summarise as summariseAssumption } from './assumptionService.js';
 import { loadRegister, matches } from './registerService.js';
+import { assertMember } from './teamService.js';
 
 const summarise = ({ _id, title, owner, status, health }) => ({ _id, title, owner, status, health });
 const has = (ids, id) => ids.some((other) => String(other) === String(id));
 
-export async function listDecisions({ search, health }) {
-  const { decisions } = await loadRegister();
+export async function listDecisions(team, { search, health }) {
+  const { decisions } = await loadRegister(team);
   return decisions
     .filter((item) => !health || item.health === health)
     .filter((item) => matches(search, item.title, item.owner, item.choice));
 }
 
-export async function getDecision(id) {
-  const { assumptions, decisions } = await loadRegister();
+export async function getDecision(team, id) {
+  const { assumptions, decisions } = await loadRegister(team);
   const decision = decisions.find(({ _id }) => String(_id) === id.toLowerCase());
   if (!decision) throw AppError.notFound('Decision');
 
@@ -38,10 +39,10 @@ export async function getDecision(id) {
 }
 
 /** MongoDB has no foreign keys, so links are checked here. */
-async function assertLinksExist({ assumptions, dependsOn }) {
+async function assertLinksExist(team, { assumptions, dependsOn }) {
   const [assumptionCount, decisionCount] = await Promise.all([
-    Assumption.countDocuments({ _id: { $in: assumptions } }),
-    Decision.countDocuments({ _id: { $in: dependsOn } }),
+    Assumption.countDocuments({ team, _id: { $in: assumptions } }),
+    Decision.countDocuments({ team, _id: { $in: dependsOn } }),
   ]);
   const details = [];
   if (assumptionCount !== assumptions.length) {
@@ -53,32 +54,34 @@ async function assertLinksExist({ assumptions, dependsOn }) {
   if (details.length) throw AppError.badRequest('Some fields are invalid', details);
 }
 
-export async function createDecision(data) {
-  await assertLinksExist(data);
-  const { _id } = await Decision.create(data);
-  return getDecision(String(_id));
+export async function createDecision(team, data) {
+  await assertMember(team, data.ownerId);
+  await assertLinksExist(team, data);
+  const { _id } = await Decision.create({ ...data, team });
+  return getDecision(team, String(_id));
 }
 
-export async function updateDecision(id, data) {
-  await assertLinksExist(data);
-  const decisions = await Decision.find({}, 'dependsOn').lean();
+export async function updateDecision(team, id, data) {
+  await assertMember(team, data.ownerId);
+  await assertLinksExist(team, data);
+  const decisions = await Decision.find({ team }, 'dependsOn').lean();
   if (wouldCreateCycle(id.toLowerCase(), data.dependsOn, decisions)) {
     throw AppError.conflict(
       'DEPENDENCY_LOOP',
       'These links would make the decision depend on itself.',
     );
   }
-  const updated = await Decision.findByIdAndUpdate(id, data, { runValidators: true });
+  const updated = await Decision.findOneAndUpdate({ _id: id, team }, data, { runValidators: true });
   if (!updated) throw AppError.notFound('Decision');
-  return getDecision(id);
+  return getDecision(team, id);
 }
 
-export async function deleteDecision(id) {
-  if (await Decision.exists({ dependsOn: id })) {
+export async function deleteDecision(team, id) {
+  if (await Decision.exists({ team, dependsOn: id })) {
     throw AppError.conflict(
       'IN_USE',
       'Another decision depends on this one. Mark it as superseded instead.',
     );
   }
-  if (!(await Decision.findByIdAndDelete(id))) throw AppError.notFound('Decision');
+  if (!(await Decision.findOneAndDelete({ _id: id, team }))) throw AppError.notFound('Decision');
 }
