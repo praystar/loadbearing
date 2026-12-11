@@ -8,7 +8,8 @@ const decisionSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true, maxlength: 120 },
     choice: { type: String, required: true, trim: true, maxlength: 1000 },
-    owner: { type: String, required: true, trim: true, maxlength: 60 },
+    team: { type: ObjectId, ref: 'Team', required: true, index: true },
+    ownerId: { type: ObjectId, ref: 'User', required: true },
     assumptions: [{ type: ObjectId, ref: 'Assumption' }],
     dependsOn: [{ type: ObjectId, ref: 'Decision' }],
     status: { type: String, enum: DECISION_STATUSES, default: 'active' },
