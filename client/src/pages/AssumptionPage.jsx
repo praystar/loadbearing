@@ -4,6 +4,7 @@ import { CheckForm } from '../components/CheckForm.jsx';
 import { DeleteButton } from '../components/DeleteButton.jsx';
 import { ImpactList } from '../components/ImpactList.jsx';
 import { PageState } from '../components/PageState.jsx';
+import { RepairSection } from '../components/RepairSection.jsx';
 import { useApi } from '../hooks/useApi.js';
 import { formatDay, formatTime } from '../utils/dates.js';
 
@@ -58,6 +59,7 @@ export function AssumptionPage() {
           </div>
         </section>
       </div>
+      <RepairSection assumption={data} onChange={setData} />
       <section>
         <h2>History</h2>
         <History checks={data.checks} />

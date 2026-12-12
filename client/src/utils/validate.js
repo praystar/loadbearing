@@ -65,3 +65,20 @@ export function validateCheck(values, today) {
   }
   return check(rules, values);
 }
+
+/** Splits what was typed into steps, one per line, leaving out blank lines. */
+export const stepLines = (text) => text.split('\n').map((line) => line.trim()).filter(Boolean);
+
+export const validateWorkflow = (values) =>
+  check(
+    {
+      name: text('Name', 80),
+      steps: (value) => {
+        const steps = stepLines(value);
+        if (!steps.length) return 'Add at least one step';
+        if (steps.length > 20) return 'Use 20 steps or fewer';
+        return steps.some((step) => step.length > 200) ? 'Keep each step to 200 characters or fewer' : null;
+      },
+    },
+    values,
+  );

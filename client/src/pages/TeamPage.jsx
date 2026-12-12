@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { request } from '../api.js';
 import { ConfirmButton } from '../components/ConfirmButton.jsx';
 import { PageState } from '../components/PageState.jsx';
@@ -47,9 +47,28 @@ function InviteLink({ team, onReplaced }) {
   );
 }
 
+/** Calls `onChange(message)` when someone joins or leaves the team, while the page is open. */
+function useTeamEvents(onChange) {
+  useEffect(() => {
+    if (typeof EventSource === 'undefined') return undefined;
+    const events = new EventSource('/api/team/events');
+    const listen = (name, says) =>
+      events.addEventListener(name, (event) => onChange(says(JSON.parse(event.data).name)));
+    listen('member-joined', (name) => `${name} joined the team.`);
+    listen('member-left', (name) => `${name} left the team.`);
+    return () => events.close();
+  }, [onChange]);
+}
+
 export function TeamPage() {
   const { account, setAccount } = useAccount();
   const { data: team, error, reload, setData } = useApi('/team');
+  const [news, setNews] = useState('');
+  const changed = useCallback((message) => {
+    setNews(message);
+    reload();
+  }, [reload]);
+  useTeamEvents(changed);
   if (!team) return <PageState error={error} reload={reload} />;
 
   const remove = (id) => request(`/team/members/${id}`, { method: 'DELETE' });
@@ -61,6 +80,7 @@ export function TeamPage() {
   return (
     <>
       <div className="page-head"><h1>{team.name}</h1></div>
+      <p className="hint" role="status">{news}</p>
       <div className="columns">
         <section>
           <h2>Members</h2>

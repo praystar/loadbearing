@@ -37,12 +37,19 @@ function LinkedAssumptions({ assumptions }) {
 function Attention({ reasons }) {
   return (
     <ul className="rows">
-      {reasons.map(({ assumption, path }) => (
+      {reasons.map(({ assumption, path, repair }) => (
         <li key={assumption._id}>
           <Link to={`/assumptions/${assumption._id}`}>{assumption.statement}</Link>
           <span className="meta">
             Decision path: {path.map(({ title }) => title).join(' > ')}
           </span>
+          {repair ? (
+            <span className="meta">
+              {repair.status === 'finished'
+                ? 'Repair finished: waiting for a check'
+                : `Repair under way: ${repair.done} of ${repair.total} steps done`}
+            </span>
+          ) : null}
           <Badge state={assumption.state} />
         </li>
       ))}
