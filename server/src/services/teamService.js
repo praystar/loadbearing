@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { Team } from '../models/Team.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
+import { publish } from './teamEvents.js';
 
 const newInviteCode = () => randomBytes(18).toString('base64url');
 const alreadyInTeam = () =>
@@ -45,6 +46,7 @@ export async function findInvite(code) {
 export async function joinTeam(user, code) {
   const team = await findInvite(code);
   if (!(await enterTeam(user, team._id))) throw alreadyInTeam();
+  publish(team._id, 'member-joined', { name: user.name });
   return getTeam({ ...user, team: team._id });
 }
 
@@ -70,8 +72,9 @@ export async function removeMember(user, memberId) {
   if (!isSelf && !byOwner) {
     throw AppError.forbidden('OWNER_ONLY', 'Only the team owner can remove people.');
   }
-  const { modifiedCount } = await User.updateOne({ _id: memberId, team: user.team }, { team: null });
-  if (!modifiedCount) throw AppError.notFound('Member');
+  const removed = await User.findOneAndUpdate({ _id: memberId, team: user.team }, { team: null }).lean();
+  if (!removed) throw AppError.notFound('Member');
+  publish(user.team, 'member-left', { name: removed.name, userId: removed._id });
   // Someone who was removed may still have the link.
   if (!isSelf) await Team.updateOne({ _id: user.team }, { inviteCode: newInviteCode() });
 }
