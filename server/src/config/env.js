@@ -8,6 +8,8 @@ try {
 export const env = {
   port: Number(process.env.PORT) || 5000,
   mongoUri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/loadbearing',
+  // How many proxies sit in front of the API. Vercel is one; set TRUST_PROXY elsewhere if needed.
+  trustProxy: Number(process.env.TRUST_PROXY) || (process.env.VERCEL ? 1 : false),
   timezone: process.env.APP_TIMEZONE || 'Asia/Kolkata',
   // Where links in emails point.
   appUrl: process.env.APP_URL || 'http://localhost:5173',

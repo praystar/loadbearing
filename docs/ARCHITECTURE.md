@@ -62,6 +62,9 @@ process would need a shared channel, such as MongoDB change streams or Redis.
 - **Logging in** creates a random token. The browser keeps it in a cookie that page scripts
   cannot read, and the database keeps only its hash. Sessions last 30 days.
 - **Other sites** cannot make changes with someone's cookie, because it is `SameSite=Lax`.
+- **Guessing passwords** is slowed down. After 10 failed logins for one email from one
+  address in 15 minutes, that pair gets a 429 until the 15 minutes are up. Logins that work
+  do not count, and other accounts are not affected.
 - **Changing a password** ends every other session of that account.
 - **Every search for records includes the team.** A record from another team gives the same
   404 as one that does not exist.
@@ -156,12 +159,14 @@ Every error has the same shape:
 | `DEPENDENCY_LOOP` | 409 | A decision would depend on itself |
 | `REPAIR_FINISHED` | 409 | Changing a step of a finished repair |
 | `TOO_LARGE` | 413 | The request body is over 20 KB |
+| `TOO_MANY_ATTEMPTS` | 429 | Too many failed logins; `Retry-After` says how many seconds to wait |
 | `INTERNAL_ERROR` | 500 | Anything unexpected; details go to the server log only |
 
 ## Known limits
 
-- **Login attempts are not limited.** Someone could keep guessing passwords. Add rate limiting
-  before putting the app on the public internet.
+- **Failed logins are counted in memory.** The counts reset when the server restarts. On
+  Vercel each copy of the API keeps its own, so the limit is loose there. A shared store such
+  as Redis would make it exact.
 - **Emails are not verified, and passwords cannot be reset.** Both need a mail service. Signing up
   also reveals whether an email already has an account.
 - **One team per person.** The owner cannot leave or hand the team over, and all members can

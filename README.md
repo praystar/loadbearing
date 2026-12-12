@@ -109,6 +109,9 @@ npm run dev
 Then open http://localhost:5173 and log in with the example account, or sign up and start
 your own team.
 
+To put it online, [the deploy guide](docs/DEPLOY.md) covers Vercel with MongoDB Atlas, step by
+step, with every setting to fill in.
+
 ## Test
 
 ```
@@ -144,7 +147,8 @@ column one letter wide. They now sit on their own line. This was found by using 
 ## Known limitations
 
 - Email addresses are not verified, and a forgotten password cannot be reset.
-- Login attempts are not limited, so the app needs rate limiting before it goes on the public internet.
+- Failed logins are counted in the server's memory. They reset when it restarts, and on Vercel each
+  copy of the API counts its own.
 - A person can be in one team at a time. The owner cannot leave or hand the team over.
 - Everyone in a team can edit and delete all of its records.
 - Two people saving at the same moment could get past the checks for loops and for records in use.

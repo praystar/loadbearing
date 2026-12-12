@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Track the assumptions your technical decisions rest on",
+  "type": "module",
   "scripts": {
     "install:all": "npm install && cd server && npm install && cd ../client && npm install",
     "dev": "concurrently -k -n api,web -c blue,green \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
