@@ -31,6 +31,30 @@ A **decision** has a title, reason (`choice`), owner, status, and two lists of i
 Links are stored on the decision only. Storing them on both sides would mean two
 places to update, and they could disagree.
 
+A **workflow** has a name, the person who wrote it and a list of steps. An assumption can
+point to one workflow (`workflowId`). Only the person who wrote a workflow can link, change or
+delete it, and deleting it unlinks it everywhere.
+
+A **repair** is made when an assumption with a workflow is checked and has broken. It copies
+the workflow's name and steps, so later edits to the workflow do not change a repair under way.
+Each step records who ticked it and when, and the repair is finished once every step is done.
+It also keeps one entry per email: who it went to, why, and whether it was sent or failed.
+Repairs live in their own collection, so an assumption's document does not keep growing.
+
+## Repairs, email and live updates
+
+When a check says the assumption broke, the server starts a repair from the linked workflow,
+then emails the assumption's owner and the owner of every decision at risk, including those
+several decisions away. Someone who owns more than one of these gets one email. Emails are
+sent with Nodemailer through the SMTP server set in `server/.env`. With no `SMTP_HOST`, each
+email is recorded as failed with the reason, and "Send again" retries only the failed ones.
+
+The team page opens `GET /api/team/events`, a Server-Sent Events stream. Joining, leaving or
+being removed sends `member-joined` or `member-left` to everyone in that team who has the page
+open, and the page reloads its member list. Someone who is removed has their stream closed.
+The list of open streams is kept in the API process's memory, so running more than one API
+process would need a shared channel, such as MongoDB change streams or Redis.
+
 ## Accounts and teams
 
 - **Passwords** are hashed with scrypt and a random salt. The hash is left out of every
@@ -90,6 +114,7 @@ From that come the two labels:
 | `POST /api/team/join` | Joins a team with an invite code |
 | `POST /api/team/invite` | Replaces the invite link (owner only) |
 | `DELETE /api/team/members/:id` | Removes someone (owner only), or leaves the team |
+| `GET /api/team/events` | A live stream of people joining and leaving the team |
 | `GET /api/invites/:code` | Names the team an invite is for |
 | `GET /api/overview` | Counts, broken assumptions with their impact, reviews due, biggest loads |
 | `GET /api/assumptions?search=&state=` | Lists assumptions |
@@ -97,6 +122,11 @@ From that come the two labels:
 | `GET`, `PUT`, `DELETE /api/assumptions/:id` | Reads, changes or deletes one |
 | `POST /api/assumptions/:id/checks` | Records that it held or broke |
 | `GET /api/assumptions/:id/impact` | Lists affected decisions with paths |
+| `PUT /api/assumptions/:id/workflow` | Links a workflow you wrote, or unlinks with `null` |
+| `GET`, `POST /api/workflows` | Lists the team's workflows or adds one |
+| `PUT`, `DELETE /api/workflows/:id` | Changes or deletes one you wrote |
+| `POST /api/repairs/:id/steps/:index` | Ticks a repair step, or unticks it |
+| `POST /api/repairs/:id/emails` | Sends the emails that failed again |
 | `GET /api/decisions?search=&health=` | Lists decisions |
 | `POST /api/decisions` | Adds one |
 | `GET`, `PUT`, `DELETE /api/decisions/:id` | Reads, changes or deletes one |
@@ -117,12 +147,14 @@ Every error has the same shape:
 | `WRONG_LOGIN` | 401 | The email and password do not match |
 | `NO_TEAM` | 403 | Using records before joining a team |
 | `OWNER_ONLY` | 403 | Only the team owner can do this |
+| `NOT_YOUR_WORKFLOW` | 403 | Linking, changing or deleting a workflow someone else wrote |
 | `NOT_FOUND` | 404 | No such record or address |
 | `EMAIL_TAKEN` | 409 | The email already has an account |
 | `ALREADY_IN_TEAM` | 409 | Starting or joining a second team |
 | `OWNER_CANNOT_LEAVE` | 409 | The owner tries to leave their team |
 | `IN_USE` | 409 | Deleting something a decision relies on |
 | `DEPENDENCY_LOOP` | 409 | A decision would depend on itself |
+| `REPAIR_FINISHED` | 409 | Changing a step of a finished repair |
 | `TOO_LARGE` | 413 | The request body is over 20 KB |
 | `INTERNAL_ERROR` | 500 | Anything unexpected; details go to the server log only |
 

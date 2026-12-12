@@ -26,6 +26,12 @@ Decision records store what was chosen. Loadbearing also stores what has to stay
 - See why a decision needs attention, even when the cause is several decisions away.
 - See what is broken, what needs a review and which assumptions hold up the most.
 - Search and filter both lists.
+- Write a workflow: the steps that fix something. Link one you wrote to any assumption in the team.
+- When that assumption breaks, its workflow becomes a repair checklist on the assumption page.
+  Anyone in the team can tick steps off, and the decision page shows how far the repair has got.
+- When a repair starts, the owner of the assumption and the owners of the decisions at risk are
+  emailed. Each email's result is kept, and one that failed can be sent again.
+- When someone joins or leaves the team, the team page updates for everyone who has it open.
 - Links that would make a decision depend on itself are refused, and so is deleting
   anything a decision still relies on.
 
@@ -76,6 +82,11 @@ npm run install:all
 
 The defaults work with a local MongoDB. To change the port, database or timezone,
 copy `server/.env.example` to `server/.env` and edit it.
+
+Email is off until `SMTP_HOST` is set in `server/.env`, with `SMTP_PORT`, `SMTP_SECURE`,
+`SMTP_USER`, `SMTP_PASS` and `MAIL_FROM` for your mail provider. `APP_URL` is the address
+the links in emails point to. Without email, repairs still start, and each email is shown as
+not sent with a "Send again" button.
 
 ## Run
 
@@ -139,6 +150,10 @@ column one letter wide. They now sit on their own line. This was found by using 
 - Two people saving at the same moment could get past the checks for loops and for records in use.
 - Every request for records reads all of the team's, which suits a team's list but not a very large one.
 - Nothing sends reminders. Overdue reviews only show in the app.
+- Emails are sent while the check is being saved, so a slow mail server slows that request.
+  There is no queue, and a failed email is only sent again when someone presses "Send again".
+- Live team updates are kept in the API's memory, so they reach only people connected to the
+  same server process.
 
 ## AI development experience
 
