@@ -86,6 +86,23 @@ export const decisionBody = z
     message: 'Choose at least one assumption or earlier decision',
   });
 
+export const workflowBody = z.object({
+  name: text('Name', 80),
+  steps: z
+    .array(text('Step', 200), 'Add at least one step')
+    .min(1, 'Add at least one step')
+    .max(20, 'Use 20 steps or fewer'),
+});
+
+// null unlinks the workflow.
+export const linkBody = z.object({ workflowId: objectId.nullable() });
+
+export const stepParams = z.object({
+  id: objectId,
+  index: z.coerce.number('No such step').int('No such step').min(0, 'No such step'),
+});
+export const stepBody = z.object({ done: z.boolean('Say whether the step is done') });
+
 export const decisionQuery = z.object({
   search,
   health: z.enum(['sound', 'unverified', 'at-risk']).optional(),

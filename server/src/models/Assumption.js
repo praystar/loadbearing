@@ -28,6 +28,8 @@ const assumptionSchema = new mongoose.Schema(
     // "Overdue" is worked out from reviewBy when read; storing it would go stale overnight.
     status: { type: String, enum: ['holding', 'broken'], default: 'holding' },
     checks: [checkSchema],
+    // The checklist that starts when this breaks. Only its writer can link it.
+    workflowId: { type: ObjectId, ref: 'Workflow', default: null },
   },
   { timestamps: true, versionKey: false },
 );

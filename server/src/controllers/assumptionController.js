@@ -27,6 +27,10 @@ export async function addCheck(req, res) {
   res.status(201).json(await service.addCheck(req.user, req.valid.params.id, req.valid.body));
 }
 
+export async function linkWorkflow(req, res) {
+  res.json(await service.linkWorkflow(req.user, req.valid.params.id, req.valid.body.workflowId));
+}
+
 export async function impact(req, res) {
   res.json(await service.getImpact(req.user.team, req.valid.params.id));
 }

@@ -3,6 +3,7 @@ import { Assumption } from '../models/Assumption.js';
 import { Decision } from '../models/Decision.js';
 import { AppError } from '../utils/AppError.js';
 import { summarise as summariseAssumption } from './assumptionService.js';
+import { latestRepairs } from './repairService.js';
 import { loadRegister, matches } from './registerService.js';
 import { assertMember } from './teamService.js';
 
@@ -16,16 +17,29 @@ export async function listDecisions(team, { search, health }) {
     .filter((item) => matches(search, item.title, item.owner, item.choice));
 }
 
+/** How far the repair has got, for people who only see the decision. */
+const progress = (repair) => repair && {
+  _id: repair._id,
+  status: repair.status,
+  done: repair.steps.filter(({ doneAt }) => doneAt).length,
+  total: repair.steps.length,
+};
+
 export async function getDecision(team, id) {
   const { assumptions, decisions } = await loadRegister(team);
   const decision = decisions.find(({ _id }) => String(_id) === id.toLowerCase());
   if (!decision) throw AppError.notFound('Decision');
 
-  const attention = assumptions
+  const reasons = assumptions
     .filter(({ state }) => state === 'broken' || state === 'overdue')
     .flatMap((assumption) => assumption.impact
       .filter(({ decision: affected }) => String(affected._id) === String(decision._id))
       .map(({ path }) => ({ assumption: summariseAssumption(assumption), path })));
+  const repairs = await latestRepairs(team, reasons.map(({ assumption }) => assumption._id));
+  const attention = reasons.map((reason) => ({
+    ...reason,
+    repair: progress(repairs.get(String(reason.assumption._id))),
+  }));
 
   return {
     ...decision,
