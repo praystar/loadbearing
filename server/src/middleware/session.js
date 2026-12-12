@@ -6,7 +6,8 @@ const COOKIE = 'session';
 const options = {
   httpOnly: true,
   sameSite: 'lax',
-  secure: process.env.NODE_ENV === 'production',
+  // Only sent over HTTPS once deployed.
+  secure: process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL),
 };
 
 export const setSessionCookie = (res, token) =>
