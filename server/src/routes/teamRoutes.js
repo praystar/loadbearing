@@ -11,6 +11,7 @@ teamRoutes
   .route('/')
   .get(requireTeam, controller.getOwn)
   .post(validate({ body: teamBody }), controller.start);
+teamRoutes.get('/events', requireTeam, controller.events);
 teamRoutes.post('/join', validate({ body: joinBody }), controller.join);
 teamRoutes.post('/invite', requireTeam, controller.replaceInvite);
 teamRoutes.delete(

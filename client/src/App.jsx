@@ -15,6 +15,7 @@ import { Overview } from './pages/Overview.jsx';
 import { Profile } from './pages/Profile.jsx';
 import { SignUp } from './pages/SignUp.jsx';
 import { TeamPage } from './pages/TeamPage.jsx';
+import { Workflows } from './pages/Workflows.jsx';
 
 function Header() {
   const { account } = useAccount();
@@ -29,6 +30,7 @@ function Header() {
           <NavLink to="/" end>Overview</NavLink>
           <NavLink to="/assumptions">Assumptions</NavLink>
           <NavLink to="/decisions">Decisions</NavLink>
+          <NavLink to="/workflows">Workflows</NavLink>
           <NavLink to="/team">Team</NavLink>
         </nav>
       ) : null}
@@ -52,6 +54,7 @@ function Pages() {
         <Route element={<InTeam />}>
           <Route index element={<Overview />} />
           <Route path="team" element={<TeamPage />} />
+          <Route path="workflows" element={<Workflows />} />
           <Route path="assumptions">
             <Route index element={<Assumptions />} />
             <Route path="new" element={<AssumptionForm />} />

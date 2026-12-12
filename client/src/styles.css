@@ -264,3 +264,20 @@ main:has(> .entry) { max-width: none; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* Workflows and repairs */
+h3 { margin: 0; font-size: 1rem; font-weight: 650; overflow-wrap: anywhere; }
+.workflows { display: grid; gap: 14px; list-style: none; }
+.workflow { display: grid; gap: 8px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.workflow ol { padding-left: 1.4em; overflow-wrap: anywhere; }
+.repair { display: grid; gap: 18px; }
+.repair-head { display: grid; gap: 2px; padding-top: 16px; border-top: 1px solid var(--line); }
+.link-workflow .actions { align-items: end; }
+.link-workflow .field { flex: 1 1 220px; }
+.steps { display: grid; gap: 10px; list-style: none; }
+.steps li { display: grid; gap: 2px; }
+.steps label { display: flex; gap: 10px; align-items: flex-start; overflow-wrap: anywhere; }
+.steps .meta { padding-left: 28px; }
+.notice { padding: 10px 14px; color: var(--good); background: var(--good-bg); border-radius: var(--radius-small); }
+.emails { display: grid; gap: 10px; justify-items: start; }
+.emails ul { display: grid; gap: 4px; list-style: none; }
