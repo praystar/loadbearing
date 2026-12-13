@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { request } from '../api.js';
 import { ConfirmButton } from '../components/ConfirmButton.jsx';
+import { Field } from '../components/Field.jsx';
 import { PageState } from '../components/PageState.jsx';
+import { SubmitForm } from '../components/SubmitForm.jsx';
 import { useAccount } from '../hooks/useAccount.jsx';
 import { useApi } from '../hooks/useApi.js';
+import { useForm } from '../hooks/useForm.js';
+import { formatTime } from '../utils/dates.js';
+import { validateInvitation } from '../utils/validate.js';
 
 function InviteLink({ team, onReplaced }) {
   const id = useId();
@@ -28,7 +33,7 @@ function InviteLink({ team, onReplaced }) {
 
   return (
     <section>
-      <h2>Invite people</h2>
+      <h2>Share a link</h2>
       <div className="panel invite">
         <div className="field">
           <label htmlFor={id}>Invite link</label>
@@ -37,11 +42,88 @@ function InviteLink({ team, onReplaced }) {
         </div>
         <div className="actions">
           <button type="button" className="primary" onClick={copy}>Copy link</button>
-          {team.isOwner ? (
-            <ConfirmButton label="Replace link" confirm="Stop the old link" action={replace} />
-          ) : null}
+          <ConfirmButton label="Replace link" confirm="Stop the old link" action={replace} />
         </div>
         <p className="hint" role="status">{message}</p>
+      </div>
+    </section>
+  );
+}
+
+/** Only the address on the invitation can use it, so this is the safer way to invite. */
+/** `memberCount` changes when someone joins or leaves; an invitation someone used is gone then. */
+function InviteByEmail({ memberCount }) {
+  const { data: pending = [], error, reload, setData } = useApi('/team/invitations');
+  const seenCount = useRef(memberCount);
+  useEffect(() => {
+    if (seenCount.current === memberCount) return;
+    seenCount.current = memberCount;
+    reload();
+  }, [memberCount, reload]);
+  const [sent, setSent] = useState(null);
+  const linkId = useId();
+  const form = useForm({
+    initial: { email: '' },
+    validate: validateInvitation,
+    submit: async (body) => {
+      const result = await request('/team/invitations', { method: 'POST', body });
+      setSent(result);
+      form.set('email', '');
+      setData([result.invitation, ...pending.filter(({ email }) => email !== result.invitation.email)]);
+    },
+  });
+  const cancel = async (id) => {
+    await request(`/team/invitations/${id}`, { method: 'DELETE' });
+    setSent(null);
+    setData(pending.filter(({ _id }) => _id !== id));
+  };
+
+  return (
+    <section>
+      <h2>Invite by email</h2>
+      <div className="panel">
+        <p className="hint">Only someone using this address can join with the invitation. It works for 7 days.</p>
+        <SubmitForm form={form} label="Send invitation" savingLabel="Sending…">
+          <Field label="Email address" type="email" autoComplete="off" {...form.field('email')} />
+        </SubmitForm>
+        <div role="status">
+          {sent?.emailed ? <p className="hint">Invitation emailed to {sent.invitation.email}.</p> : null}
+          {sent && !sent.emailed ? (
+            <div className="field">
+              <label htmlFor={linkId}>Email is not set up, so send this link yourself:</label>
+              <input
+                id={linkId}
+                readOnly
+                aria-label={`Invitation link for ${sent.invitation.email}`}
+                value={sent.link}
+                onFocus={(event) => event.target.select()}
+              />
+            </div>
+          ) : null}
+        </div>
+        {error ? <p className="form-error" role="alert">{error.message}</p> : null}
+        {pending.length ? (
+          <>
+            <h3 id={`${linkId}-pending`}>Pending invitations</h3>
+            <ul className="rows" aria-labelledby={`${linkId}-pending`}>
+              {pending.map(({ _id, email, expiresAt }) => (
+                <li key={_id}>
+                  <span>{email}</span>
+                  <span className="meta">Works until {formatTime(expiresAt)}</span>
+                  <div className="actions">
+                    <ConfirmButton
+                      label="Cancel"
+                      name={`Cancel invitation to ${email}`}
+                      confirm="Stop this invitation"
+                      cancel="Keep it"
+                      action={() => cancel(_id)}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
       </div>
     </section>
   );
@@ -107,7 +189,12 @@ export function TeamPage() {
             ))}
           </ul>
         </section>
-        <InviteLink team={team} onReplaced={setData} />
+        {team.isOwner ? (
+          <div>
+            <InviteByEmail memberCount={team.members.length} />
+            <InviteLink team={team} onReplaced={setData} />
+          </div>
+        ) : null}
       </div>
       {team.isOwner ? null : (
         <section>

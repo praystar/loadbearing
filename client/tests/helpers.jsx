@@ -31,6 +31,7 @@ beforeEach(() => {
   // Most pages are only for someone in a team, so that is the starting point.
   routes['GET /api/account'] = [200, account];
   routes['GET /api/team'] = [200, team];
+  routes['GET /api/team/invitations'] = [200, []];
   vi.stubGlobal('fetch', async (url, { method, body }) => {
     const key = `${method} ${url}`;
     sent.push({ key, body: body && JSON.parse(body) });

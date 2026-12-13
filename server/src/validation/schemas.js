@@ -42,6 +42,7 @@ export const passwordBody = z.object({ currentPassword: oldPassword, password: n
 
 export const teamBody = z.object({ name: text('Team name', 60) });
 export const joinBody = z.object({ code: inviteCode });
+export const invitationBody = z.object({ email });
 
 // Status is left out on purpose: it only changes through a check, which records why.
 export const assumptionBody = z.object({

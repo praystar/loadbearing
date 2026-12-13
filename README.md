@@ -19,6 +19,8 @@ Decision records store what was chosen. Loadbearing also stores what has to stay
 
 - Sign up, log in, and change your name or password on your profile.
 - Start a team and invite people with a link. A team sees only its own records.
+- The team owner can invite someone by email. Only the account with that address can use the
+  link, which lasts a week. The owner sees pending invitations and can stop one.
 - Record assumptions with an owner from the team, a confidence level, a warning sign and a review date.
 - Record decisions, and link them to assumptions and to earlier decisions.
 - Check an assumption: it still holds, or it broke. Every check is kept as history.
@@ -60,7 +62,7 @@ The team page, where the owner invites and removes people:
 flowchart LR
   ui[React pages] -->|/api| session[Login and team check] --> routes[Routes + Zod validation]
   routes --> controllers[Controllers] --> services[Services]
-  services --> graph[Impact rules]
+  services --> rules[Impact rules]
   services --> models[Mongoose models] --> db[(MongoDB)]
 ```
 

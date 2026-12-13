@@ -18,7 +18,8 @@ holds who is signed in, and `components/Gates.jsx` decides which pages they can 
 ## Data
 
 A **user** has a name, email, password hash and one team, or none. A **team** has a name,
-an owner and an invite code. A **session** links a hashed token to a user until it expires.
+an owner and an invite code. An **invitation** holds a team, an email address, a random code
+and an expiry a week ahead. A **session** links a hashed token to a user until it expires.
 
 Every assumption and decision stores its `team` and the id of the person who owns it.
 
@@ -70,6 +71,8 @@ process would need a shared channel, such as MongoDB change streams or Redis.
   404 as one that does not exist.
 - **Invites** are links with a long random code. Anyone with the link can join. The owner can
   replace it, and removing someone replaces it automatically.
+- **Email invitations** are owner only. The link works only for an account with that email,
+  and is used up when that person joins. Inviting the same address again ends the old link.
 - **When someone leaves**, their records stay with the team under their name. The next person
   to edit one has to choose a current member as its owner.
 
@@ -117,6 +120,8 @@ From that come the two labels:
 | `POST /api/team/join` | Joins a team with an invite code |
 | `POST /api/team/invite` | Replaces the invite link (owner only) |
 | `DELETE /api/team/members/:id` | Removes someone (owner only), or leaves the team |
+| `GET`, `POST /api/team/invitations` | Lists pending invitations or emails a new one (owner only) |
+| `DELETE /api/team/invitations/:id` | Stops an invitation (owner only) |
 | `GET /api/team/events` | A live stream of people joining and leaving the team |
 | `GET /api/invites/:code` | Names the team an invite is for |
 | `GET /api/overview` | Counts, broken assumptions with their impact, reviews due, biggest loads |
@@ -150,10 +155,12 @@ Every error has the same shape:
 | `WRONG_LOGIN` | 401 | The email and password do not match |
 | `NO_TEAM` | 403 | Using records before joining a team |
 | `OWNER_ONLY` | 403 | Only the team owner can do this |
+| `WRONG_ACCOUNT` | 403 | Using an email invitation from an account with another address |
 | `NOT_YOUR_WORKFLOW` | 403 | Linking, changing or deleting a workflow someone else wrote |
 | `NOT_FOUND` | 404 | No such record or address |
 | `EMAIL_TAKEN` | 409 | The email already has an account |
 | `ALREADY_IN_TEAM` | 409 | Starting or joining a second team |
+| `ALREADY_MEMBER` | 409 | Inviting someone who is already in the team |
 | `OWNER_CANNOT_LEAVE` | 409 | The owner tries to leave their team |
 | `IN_USE` | 409 | Deleting something a decision relies on |
 | `DEPENDENCY_LOOP` | 409 | A decision would depend on itself |

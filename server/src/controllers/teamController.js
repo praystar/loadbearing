@@ -1,5 +1,7 @@
+import * as invitations from '../services/invitationService.js';
 import { subscribe } from '../services/teamEvents.js';
 import * as service from '../services/teamService.js';
+import { maskEmail } from '../utils/maskEmail.js';
 
 export async function getOwn(req, res) {
   res.json(await service.getTeam(req.user));
@@ -22,9 +24,22 @@ export async function removeMember(req, res) {
   res.status(204).end();
 }
 
+export async function invite(req, res) {
+  res.status(201).json(await invitations.inviteByEmail(req.user, req.valid.body.email));
+}
+
+export async function listInvitations(req, res) {
+  res.json(await invitations.listInvitations(req.user));
+}
+
+export async function cancelInvitation(req, res) {
+  await invitations.cancelInvitation(req.user, req.valid.params.id);
+  res.status(204).end();
+}
+
 export async function showInvite(req, res) {
-  const { name } = await service.findInvite(req.valid.params.code);
-  res.json({ team: name });
+  const { team, invitation } = await service.findInvite(req.valid.params.code);
+  res.json(invitation ? { team: team.name, email: maskEmail(invitation.email) } : { team: team.name });
 }
 
 /** A Server-Sent Events stream: the browser reconnects by itself if it drops. */
