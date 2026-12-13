@@ -13,16 +13,16 @@ export function Join() {
   if (error?.status === 404) {
     return (
       <div className="page-state">
-        <h1>This invite link no longer works</h1>
-        <p>It may have been replaced. Ask someone in the team for the current link.</p>
+        <h1>This invite no longer works</h1>
+        <p>It may have been used, cancelled or replaced, or it expired. Ask the team owner for a new one.</p>
       </div>
     );
   }
   if (!invite) return <PageState error={error} reload={reload} />;
-  return <Invite team={invite.team} code={code} />;
+  return <Invite team={invite.team} email={invite.email} code={code} />;
 }
 
-function Invite({ team, code }) {
+function Invite({ team, email, code }) {
   const { account, setAccount } = useAccount();
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -57,6 +57,7 @@ function Invite({ team, code }) {
   return (
     <div className="page-state">
       <h1>Join {team}</h1>
+      {email ? <p>This invitation is for {email}.</p> : null}
       {account ? (
         <>
           <p>You will see the team’s assumptions and decisions, and can add your own.</p>

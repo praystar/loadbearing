@@ -33,6 +33,7 @@ export const validateLogIn = (values) => check({ email, password: oldPassword },
 export const validateName = (values) => check({ name }, values);
 export const validatePasswordChange = (values) =>
   check({ currentPassword: oldPassword, password: newPassword }, values);
+export const validateInvitation = (values) => check({ email }, values);
 export const validateTeam = (values) => check({ name: text('Team name', 60) }, values);
 
 export const validateAssumption = (values) =>
