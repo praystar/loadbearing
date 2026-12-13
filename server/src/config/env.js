@@ -22,4 +22,9 @@ export const env = {
     pass: process.env.SMTP_PASS,
     from: process.env.MAIL_FROM || 'Loadbearing <no-reply@loadbearing.local>',
   },
+  // AI drafting of workflows stays off until GEMINI_API_KEY is set. The key only ever comes from the environment.
+  gemini: {
+    apiKey: process.env.GEMINI_API_KEY,
+    model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+  },
 };

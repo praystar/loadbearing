@@ -42,6 +42,8 @@ Vercel cannot reach the MongoDB on your computer, so use MongoDB Atlas. Its free
 | `SMTP_USER` | For email | The mail account's login, such as the Gmail address. |
 | `SMTP_PASS` | For email | The account's app password, not its normal password. For Gmail, turn on 2-Step Verification, then make one under **Google Account → Security → App passwords**. |
 | `MAIL_FROM` | Optional | Who emails come from, such as `Loadbearing <you@gmail.com>`. Gmail only sends as its own address. |
+| `GEMINI_API_KEY` | For AI drafting | A key from [Google AI Studio](https://aistudio.google.com/apikey). Without it, the draft box on the Workflows page says the assistant is off. |
+| `GEMINI_MODEL` | Optional | Defaults to `gemini-3.5-flash-lite`. |
 | `APP_TIMEZONE` | Optional | Defaults to `Asia/Kolkata`. Decides when "today" starts for review dates. |
 
 Do **not** set these:
@@ -70,4 +72,5 @@ Every push to `main` now deploys to production. Every other branch gets its own 
 
 - **Live team updates are best effort.** Vercel may run several copies of the API. A join only reaches people connected to the same copy as the person joining. Connections also close after the function's time limit, and the browser reconnects by itself. A refresh always shows the true team.
 - **Login limits are counted per copy** of the API, so an attacker spread across copies gets a few more tries. For a strict limit, keep the counts in a shared store such as Redis.
+- **AI draft limits are counted per copy too**, so each person may get more than 20 drafts an hour when Vercel runs several copies. Set a spending cap on the Gemini key if cost matters.
 - **Emails are sent during the request.** A slow mail server makes "It broke" slow to answer.

@@ -56,6 +56,29 @@ open, and the page reloads its member list. Someone who is removed has their str
 The list of open streams is kept in the API process's memory, so running more than one API
 process would need a shared channel, such as MongoDB change streams or Redis.
 
+## Drafting workflows with AI
+
+`POST /api/workflows/draft` takes a plain description and returns a draft name and steps.
+It is retrieval-augmented generation kept small:
+
+1. **Retrieve.** The server loads the team's workflows and assumptions and ranks them by how
+   many meaningful words they share with the description (`services/ai/retrieve.js`). The top
+   three of each go into the prompt. A team has tens of records, so word overlap finds the right
+   ones without a vector database or embeddings to keep in step.
+2. **Generate.** Gemini gets the examples, the description fenced as data rather than
+   instructions, and the shape of a workflow as a JSON schema made from the same Zod schema the
+   save route uses (`services/ai/gemini.js`). Angle brackets are taken out of the description so
+   it can't close its own fence.
+3. **Check.** A step written over several lines is split into one step per line, then the answer
+   is checked with that Zod schema again. Anything that doesn't fit becomes `502 AI_FAILED`. A
+   rate-limited or failing Gemini, or one that takes more than 20 seconds, becomes
+   `503 AI_BUSY`, since rewording won't help. Either way nothing is saved, and the server logs
+   only the status and kind of failure, never the prompt or the key.
+
+Only the asker's team's records are read, so one team's runbooks never reach another's prompt.
+Each person gets 20 drafts an hour from each running copy of the API (see Known limits). The key comes only from `GEMINI_API_KEY`; with none set the
+route answers `503 AI_OFF`. Tests pass a stand-in writer to `createApp`, so they never call Gemini.
+
 ## Accounts and teams
 
 - **Passwords** are hashed with scrypt and a random salt. The hash is left out of every
@@ -105,6 +128,7 @@ From that come the two labels:
 | Review dates are `YYYY-MM-DD` text | A calendar day means the same in every timezone, and the text sorts by date | "Today" needs a configured timezone |
 | Checks live inside the assumption | They are always read with it, and one update saves the check and the new status together | A very long history would make a large document |
 | Validate in the browser and on the server | The browser gives quick feedback; the server is the one that protects the data | Two sets of rules to keep in step |
+| Word-overlap retrieval, no vector database | Nothing extra to run or keep in sync, and the ranking can be tested | Misses matches that use different words for the same thing |
 | A custom `useApi` hook, no data library | The app only needs to load, reload and cancel | No shared cache between pages |
 
 ## API
@@ -132,6 +156,7 @@ From that come the two labels:
 | `GET /api/assumptions/:id/impact` | Lists affected decisions with paths |
 | `PUT /api/assumptions/:id/workflow` | Links a workflow you wrote, or unlinks with `null` |
 | `GET`, `POST /api/workflows` | Lists the team's workflows or adds one |
+| `POST /api/workflows/draft` | Drafts a workflow from a description with AI, without saving it |
 | `PUT`, `DELETE /api/workflows/:id` | Changes or deletes one you wrote |
 | `POST /api/repairs/:id/steps/:index` | Ticks a repair step, or unticks it |
 | `POST /api/repairs/:id/emails` | Sends the emails that failed again |
@@ -174,6 +199,8 @@ Every error has the same shape:
 - **Failed logins are counted in memory.** The counts reset when the server restarts. On
   Vercel each copy of the API keeps its own, so the limit is loose there. A shared store such
   as Redis would make it exact.
+- **AI drafts are counted the same way.** The 20-an-hour limit is per copy of the API and resets
+  on restart, so on Vercel it caps cost loosely rather than exactly.
 - **Emails are not verified, and passwords cannot be reset.** Both need a mail service. Signing up
   also reveals whether an email already has an account.
 - **One team per person.** The owner cannot leave or hand the team over, and all members can

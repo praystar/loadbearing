@@ -95,6 +95,8 @@ export const workflowBody = z.object({
     .max(20, 'Use 20 steps or fewer'),
 });
 
+export const draftBody = z.object({ request: text('Request', 500) });
+
 // null unlinks the workflow.
 export const linkBody = z.object({ workflowId: objectId.nullable() });
 
