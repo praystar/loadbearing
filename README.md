@@ -17,36 +17,50 @@ Decision records store what was chosen. Loadbearing also stores what has to stay
 
 ## Features
 
+**Accounts and teams**
+
 - Sign up, log in, and change your name or password on your profile.
-- Start a team and invite people with a link. A team sees only its own records.
-- The team owner can invite someone by email. Only the account with that address can use the
-  link, which lasts a week. The owner sees pending invitations and can stop one.
-- Record assumptions with an owner from the team, a confidence level, a warning sign and a review date.
+- Start a team. A team sees only its own records.
+- The owner invites people with a shared link, or by email: only the account with that address
+  can use an email invitation, and it lasts a week. Pending invitations can be cancelled.
+- When someone joins or leaves, the team page updates for everyone who has it open.
+
+**Assumptions and decisions**
+
+- Record assumptions with an owner, a confidence level, a warning sign and a review date.
 - Record decisions, and link them to assumptions and to earlier decisions.
 - Check an assumption: it still holds, or it broke. Every check is kept as history.
+- Search and filter both lists.
+- Links that would make a decision depend on itself are refused, and so is deleting
+  anything a decision still relies on.
+
+**Risk**
+
 - See every decision a broken assumption affects, with the path to each one.
 - See why a decision needs attention, even when the cause is several decisions away.
 - See what is broken, what needs a review and which assumptions hold up the most.
-- Search and filter both lists.
-- Write a workflow: the steps that fix something. Link one you wrote to any assumption in the team.
-- Describe a workflow in plain words and the AI assistant (Google Gemini) drafts its steps,
-  based on the team's most similar workflows and assumptions. It shows what it drew on, and
-  nothing is saved until you check the draft and save it.
-- When that assumption breaks, its workflow becomes a repair checklist on the assumption page.
-  Anyone in the team can tick steps off, and the decision page shows how far the repair has got.
-- When a repair starts, the owner of the assumption and the owners of the decisions at risk are
-  emailed. Each email's result is kept, and one that failed can be sent again.
-- When someone joins or leaves the team, the team page updates for everyone who has it open.
-- Links that would make a decision depend on itself are refused, and so is deleting
-  anything a decision still relies on.
+
+**Workflows and repairs**
+
+- Write a workflow, the steps that fix something, and link it to any assumption in the team.
+- When that assumption breaks, the workflow becomes a repair checklist. Anyone in the team can
+  tick steps off, and the decision page shows how far the repair has got.
+- When a repair starts, the owners of the assumption and of the decisions at risk are emailed.
+  An email that failed can be sent again.
+
+**AI drafting**
+
+- Describe a workflow in plain words and Google Gemini drafts its steps from the team's most
+  similar workflows and assumptions. It shows what it drew on, and nothing is saved until you
+  check the draft and save it.
 
 | An assumption and what it affects | Decisions and their health |
 |---|---|
 | ![Assumption page](docs/screenshots/assumption.png) | ![Decision list](docs/screenshots/decisions.png) |
 
-The team page, where the owner invites and removes people:
+The team page, where the owner invites people by email or with a link:
 
-![Team page with four members and an invite link](docs/screenshots/team.png)
+![Team page with an email invitation waiting and the invite link below it](docs/screenshots/team.png)
 
 ## Technologies
 
@@ -78,7 +92,7 @@ The impact rules are plain functions that know nothing about Express or MongoDB.
 
 You need:
 
-- Node.js 22.22.2 or later in version 22, 24.15 or later in version 24, or 26 and above
+- Node.js 22.22.2+, 24.15+ or 26+
 - MongoDB running on `127.0.0.1:27017`
 
 ```
@@ -135,26 +149,18 @@ No test calls Gemini: the API tests hand the app a stand-in writer.
 
 ### Bugs found and fixed
 
-**The setup command edited project files.** `npm run install:all` added the project to its own dependencies in `server/package.json` and
-`client/package.json`. The cause was running `npm install --prefix` from the root script. The script
-now changes into each folder instead, and a clean install leaves those files unchanged.
-
-**Two test runs at once broke each other.** They shared the same test databases, so each deleted the
-other's data. Every run now has its own, and pairs of runs pass side by side.
-
-**Resetting the example data did nothing.** `npm run seed -- --reset` lost its `--reset` option on the
-way from the main folder to `server/`. The command now passes it on.
-
-**Logging in sometimes failed during development.** The API restarted in the middle of a request because
-`node --watch` also watched `node_modules`, and Windows reported a library file as changed. `npm run dev`
-now watches only `server/src`.
-
-**The risk list could show a decision under the wrong one.** When a broken assumption affected several
-branches, the list mixed them by depth. Each decision now sits under the one that passes the risk to
-it, and `client/tests/impactList.test.jsx` checks this.
-
-**On a phone, removing someone hid their name.** The two confirmation buttons squeezed the name into a
-column one letter wide. They now sit on their own line. This was found by using the page at phone width.
+- **The setup command edited project files.** `npm install --prefix` added the project to its own
+  dependencies. The script now changes into each folder instead.
+- **Two test runs at once broke each other.** They shared test databases. Every run now has its own.
+- **Resetting the example data did nothing.** `--reset` was lost on the way to `server/`. It is now passed on.
+- **Logging in sometimes failed during development.** `node --watch` restarted the API mid-request
+  when Windows touched a library file. It now watches only `server/src`.
+- **The risk list could show a decision under the wrong one.** Each decision now sits under the one
+  that passes the risk to it, checked by `client/tests/impactList.test.jsx`.
+- **On a phone, removing someone hid their name.** The confirmation buttons now sit on their own line.
+- **Loading the example data crashed.** Only the owner's view of a team has the invite code, so the
+  third person joined with none. The seed now always uses the owner's code, `--reset` also clears
+  invitations, workflows and repairs, and `server/tests/seed.test.js` runs the real script.
 
 ## Known limitations
 
@@ -176,7 +182,8 @@ column one letter wide. They now sit on their own line. This was found by using 
 Two AI tools were used:
 
 - **An AI coding assistant** wrote most of the application, its tests and these documents.
-- **Code0**, the VS Code extension, was used to understand the code, extend the tests and add a feature.
+- **Code0**, the VS Code extension, was used to understand the code, extend the tests, add a feature
+  and plan the latest features.
   It ran with GitHub Copilot as its AI provider.
 
 Code0's work was checked separately each time, using the other assistant to compare its answers with the
@@ -220,3 +227,12 @@ source and to run the tests. Code0 was most useful for finding what the tests ha
   on replaced decisions, where it said no broken assumption reached them even when one did. It is now
   hidden when there is nothing to show, and a new test covers that. All 53 API tests and 17 website
   tests passed at that point.
+
+**5. Plan the latest features**
+
+- **How it helped:** it planned the four latest features before they were built: repair workflows
+  with their emails, live team updates, email invitations and AI workflow drafting. For each one it
+  set out the parts to change across the API and the website, and the tests to write.
+- **What was verified:** each plan was checked against the code before work started, and each
+  feature was then built test-first with the other assistant and reviewed line by line.
+- **Outcome:** all four features are merged. All 158 API tests and 52 website tests pass.
