@@ -162,7 +162,7 @@ No test calls Gemini: the API tests hand the app a stand-in writer.
   third person joined with none. The seed now always uses the owner's code, `--reset` also clears
   invitations, workflows and repairs, and `server/tests/seed.test.js` runs the real script.
 
-## Known limitations
+## Scope of improvements
 
 - Email addresses are not verified, and a forgotten password cannot be reset.
 - Failed logins are counted in the server's memory. They reset when it restarts, and on Vercel each
@@ -179,9 +179,9 @@ No test calls Gemini: the API tests hand the app a stand-in writer.
 
 ## AI development experience
 
-Two AI tools were used:
+ AI tools were used:
 
-- **An AI coding assistant** wrote most of the application, its tests and these documents.
+- **An AI coding assistant** assisted in building the application, its tests and documents.
 - **Code0**, the VS Code extension, was used to understand the code, extend the tests, add a feature
   and plan the latest features.
   It ran with GitHub Copilot as its AI provider.
