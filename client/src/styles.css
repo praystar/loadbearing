@@ -281,3 +281,8 @@ h3 { margin: 0; font-size: 1rem; font-weight: 650; overflow-wrap: anywhere; }
 .notice { padding: 10px 14px; color: var(--good); background: var(--good-bg); border-radius: var(--radius-small); }
 .emails { display: grid; gap: 10px; justify-items: start; }
 .emails ul { display: grid; gap: 4px; list-style: none; }
+
+/* The AI draft box sits above the workflow form. */
+.draft { padding-bottom: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+.sources ul { margin: 6px 0 0; padding-left: 18px; }
+.sources .meta { margin-right: 6px; }
