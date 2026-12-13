@@ -3,9 +3,12 @@ import { connectDatabase, disconnectDatabase } from '../src/config/db.js';
 import { env } from '../src/config/env.js';
 import { Assumption } from '../src/models/Assumption.js';
 import { Decision } from '../src/models/Decision.js';
+import { Invitation } from '../src/models/Invitation.js';
+import { Repair } from '../src/models/Repair.js';
 import { Session } from '../src/models/Session.js';
 import { Team } from '../src/models/Team.js';
 import { User } from '../src/models/User.js';
+import { Workflow } from '../src/models/Workflow.js';
 import { signUp } from '../src/services/accountService.js';
 import { joinTeam, startTeam } from '../src/services/teamService.js';
 import { addDays, today } from '../src/utils/dates.js';
@@ -114,8 +117,11 @@ async function addTeam() {
   const ids = {};
   let team;
   for (const name of people) {
-    const user = await signUp({ name, email: emailOf(name), password: DEMO_PASSWORD });
-    team = team ? await joinTeam(user, team.inviteCode) : await startTeam(user, 'Food orders');
+    // A plain object, like the API passes: spreading a Mongoose document loses its _id.
+    const user = (await signUp({ name, email: emailOf(name), password: DEMO_PASSWORD })).toObject();
+    // Only the owner's view of the team carries the invite code, so keep that one.
+    if (team) await joinTeam(user, team.inviteCode);
+    else team = await startTeam(user, 'Food orders');
     ids[name] = user._id;
   }
   return { team: team._id, ids };
@@ -135,7 +141,7 @@ async function addRecords({ team, ids: userIds }) {
   }
 }
 
-const models = [Decision, Assumption, Session, Team, User];
+const models = [Repair, Workflow, Decision, Assumption, Invitation, Session, Team, User];
 
 await connectDatabase(env.mongoUri);
 try {
