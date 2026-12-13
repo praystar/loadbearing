@@ -1,10 +1,12 @@
 import { randomBytes } from 'node:crypto';
+import { Invitation } from '../models/Invitation.js';
 import { Team } from '../models/Team.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
+import { maskEmail } from '../utils/maskEmail.js';
 import { publish } from './teamEvents.js';
 
-const newInviteCode = () => randomBytes(18).toString('base64url');
+export const newInviteCode = () => randomBytes(18).toString('base64url');
 const alreadyInTeam = () =>
   AppError.conflict('ALREADY_IN_TEAM', 'You are already in a team. Leave it first to join another.');
 
@@ -13,11 +15,13 @@ export async function getTeam(user) {
     Team.findById(user.team).lean(),
     User.find({ team: user.team }, 'name email').sort({ name: 1 }).lean(),
   ]);
+  const isOwner = team.owner.equals(user._id);
   return {
     _id: team._id,
     name: team.name,
-    inviteCode: team.inviteCode,
-    isOwner: team.owner.equals(user._id),
+    // Only the owner decides who joins, so only the owner gets the open link.
+    ...(isOwner && { inviteCode: team.inviteCode }),
+    isOwner,
     members: members.map((member) => ({ ...member, isOwner: team.owner.equals(member._id) })),
   };
 }
@@ -37,21 +41,39 @@ export async function startTeam(user, name) {
   return getTeam({ ...user, team: team._id });
 }
 
+/** A code is either the team's open link or a personal invitation. */
 export async function findInvite(code) {
   const team = await Team.findOne({ inviteCode: code }).lean();
-  if (!team) throw AppError.notFound('Invite');
-  return team;
+  if (team) return { team };
+  const invitation = await Invitation.findOne({ code, expiresAt: { $gt: new Date() } }).lean();
+  const invited = invitation && (await Team.findById(invitation.team).lean());
+  if (!invited) throw AppError.notFound('Invite');
+  return { team: invited, invitation };
 }
 
 export async function joinTeam(user, code) {
-  const team = await findInvite(code);
+  const { team, invitation } = await findInvite(code);
+  if (invitation && invitation.email !== user.email) {
+    throw AppError.forbidden(
+      'WRONG_ACCOUNT',
+      `This invitation is for ${maskEmail(invitation.email)}. Log in with that address to use it.`,
+    );
+  }
   if (!(await enterTeam(user, team._id))) throw alreadyInTeam();
+  if (invitation) await Invitation.deleteOne({ _id: invitation._id });
   publish(team._id, 'member-joined', { name: user.name });
   return getTeam({ ...user, team: team._id });
 }
 
 async function isOwner(user) {
   return Boolean(await Team.exists({ _id: user.team, owner: user._id }));
+}
+
+/** The user's team, if they own it. */
+export async function assertOwner(user, message) {
+  const team = await Team.findOne({ _id: user.team, owner: user._id }).lean();
+  if (!team) throw AppError.forbidden('OWNER_ONLY', message);
+  return team;
 }
 
 export async function replaceInvite(user) {

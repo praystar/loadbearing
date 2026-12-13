@@ -2,7 +2,7 @@ import { Router } from 'express';
 import * as controller from '../controllers/teamController.js';
 import { requireTeam, requireUser } from '../middleware/session.js';
 import { validate } from '../middleware/validate.js';
-import { idParams, inviteParams, joinBody, teamBody } from '../validation/schemas.js';
+import { idParams, invitationBody, inviteParams, joinBody, teamBody } from '../validation/schemas.js';
 
 export const teamRoutes = Router();
 
@@ -14,6 +14,16 @@ teamRoutes
 teamRoutes.get('/events', requireTeam, controller.events);
 teamRoutes.post('/join', validate({ body: joinBody }), controller.join);
 teamRoutes.post('/invite', requireTeam, controller.replaceInvite);
+teamRoutes
+  .route('/invitations')
+  .get(requireTeam, controller.listInvitations)
+  .post(requireTeam, validate({ body: invitationBody }), controller.invite);
+teamRoutes.delete(
+  '/invitations/:id',
+  requireTeam,
+  validate({ params: idParams }),
+  controller.cancelInvitation,
+);
 teamRoutes.delete(
   '/members/:id',
   requireTeam,
