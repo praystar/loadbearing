@@ -27,6 +27,9 @@ Decision records store what was chosen. Loadbearing also stores what has to stay
 - See what is broken, what needs a review and which assumptions hold up the most.
 - Search and filter both lists.
 - Write a workflow: the steps that fix something. Link one you wrote to any assumption in the team.
+- Describe a workflow in plain words and the AI assistant (Google Gemini) drafts its steps,
+  based on the team's most similar workflows and assumptions. It shows what it drew on, and
+  nothing is saved until you check the draft and save it.
 - When that assumption breaks, its workflow becomes a repair checklist on the assumption page.
   Anyone in the team can tick steps off, and the decision page shows how far the repair has got.
 - When a repair starts, the owner of the assumption and the owners of the decisions at risk are
@@ -51,6 +54,7 @@ The team page, where the owner invites and removes people:
 | API | Node.js, Express 5, Zod 4 |
 | Database | MongoDB with Mongoose 9 |
 | Login | Session cookies, with passwords hashed by Node's built-in scrypt |
+| AI drafting | Google Gemini through `@google/genai`, with the team's own records as context |
 | Tests | Node's test runner, Supertest, Vitest, Testing Library |
 | CI | GitHub Actions |
 
@@ -60,7 +64,8 @@ The team page, where the owner invites and removes people:
 flowchart LR
   ui[React pages] -->|/api| session[Login and team check] --> routes[Routes + Zod validation]
   routes --> controllers[Controllers] --> services[Services]
-  services --> graph[Impact rules]
+  services --> rules[Impact rules]
+  services --> draft[Workflow drafting] --> gemini[Gemini API]
   services --> models[Mongoose models] --> db[(MongoDB)]
 ```
 
@@ -87,6 +92,10 @@ Email is off until `SMTP_HOST` is set in `server/.env`, with `SMTP_PORT`, `SMTP_
 `SMTP_USER`, `SMTP_PASS` and `MAIL_FROM` for your mail provider. `APP_URL` is the address
 the links in emails point to. Without email, repairs still start, and each email is shown as
 not sent with a "Send again" button.
+
+The AI assistant is off until `GEMINI_API_KEY` is set in `server/.env`. Get a free key at
+[Google AI Studio](https://aistudio.google.com/apikey). `GEMINI_MODEL` picks the model and
+defaults to `gemini-3.5-flash-lite`. Without a key, the draft box says the assistant is off.
 
 ## Run
 
@@ -119,7 +128,8 @@ npm test
 ```
 
 The API tests need MongoDB. They use their own databases, named `loadbearing_test_*`,
-and remove them afterwards. There are 83 API tests and 33 website tests.
+and remove them afterwards. GitHub Actions runs both sets on every push and pull request.
+No test calls Gemini: the API tests hand the app a stand-in writer.
 
 ### Bugs found and fixed
 
