@@ -3,16 +3,24 @@ import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { rateLimit } from './middleware/rateLimit.js';
 import { requireTeam, requireUser } from './middleware/session.js';
+import { validate } from './middleware/validate.js';
 import { accountRoutes, sessionRoutes } from './routes/accountRoutes.js';
 import { assumptionRoutes } from './routes/assumptionRoutes.js';
 import { decisionRoutes } from './routes/decisionRoutes.js';
 import { repairRoutes } from './routes/repairRoutes.js';
 import { inviteRoutes, teamRoutes } from './routes/teamRoutes.js';
 import { workflowRoutes } from './routes/workflowRoutes.js';
+import { createGeminiWriter } from './services/ai/gemini.js';
+import { draftWorkflow } from './services/draftService.js';
 import { getOverview } from './services/overviewService.js';
+import { draftBody } from './validation/schemas.js';
 
-/** Builds the app without opening a port, so tests can use it directly. */
-export function createApp() {
+/**
+ * Builds the app without opening a port, so tests can use it directly.
+ * `writeDraft` sends a prompt to the AI model; tests pass a stand-in, and null turns AI drafting off.
+ * `draftTimeoutMs` is how long a draft may take before the app gives up.
+ */
+export function createApp({ writeDraft = createGeminiWriter(env.gemini), draftTimeoutMs = 20_000 } = {}) {
   const app = express();
   app.disable('x-powered-by');
   // Behind a proxy such as Vercel's, the visitor's address is in X-Forwarded-For.
@@ -38,6 +46,11 @@ export function createApp() {
   app.get('/api/overview', members, async (req, res) => res.json(await getOverview(req.user.team)));
   app.use('/api/assumptions', members, assumptionRoutes);
   app.use('/api/decisions', members, decisionRoutes);
+  // 20 AI drafts per person per hour keeps the model bill small.
+  const draftLimit = rateLimit({ limit: 20, windowMs: 60 * 60 * 1000, key: (req) => String(req.user._id) });
+  app.post('/api/workflows/draft', members, draftLimit, validate({ body: draftBody }), async (req, res) =>
+    res.json(await draftWorkflow(req.user, req.valid.body.request, writeDraft, { timeoutMs: draftTimeoutMs })),
+  );
   app.use('/api/workflows', members, workflowRoutes);
   app.use('/api/repairs', members, repairRoutes);
 
